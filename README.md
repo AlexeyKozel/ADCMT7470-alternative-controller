@@ -4,6 +4,16 @@
 
 An independent controller for the ADCMT 7470 analogue assembly. A modified Antminer S9 controller (Ctrl41) serves as the development board. The custom controller PCB and complete STM32 display firmware are future work.
 
+## Why a replacement controller?
+
+The project keeps the original ADCMT 7470 analogue hardware and extends what the instrument can do.
+
+- **Use capabilities that the original firmware leaves unused.** The replacement controller supports offset-compensated resistance measurements (OCOMP) in both two-wire and four-wire modes. It measures the voltage with the test current on and off to cancel steady offsets such as thermal EMFs.
+- **Add corrections unavailable in the original firmware.** We aim to correct ADC integral nonlinearity (INL) and errors introduced when transferring calibration from the internal references to other ranges (DCV Transfer and OHM Transfer). The calculation routines are present. Determining and validating the coefficients against external standards remains part of the development work.
+- **Add new ways to operate and study the instrument.** The web panel, remote measurement over LAN, calibration history and internal reference measurements help users automate tests and track drift.
+
+## Architecture
+
 The Zynq programmable logic handles switching, ADC timing and result capture. CPU1 runs the measurement state machines. Linux on CPU0 provides the network interfaces and web panel. The instrument can operate without a front panel. The [front panel preview](hardware/front_panel/preview.html) is a browser model for a 960 × 320 display.
 
 | Start here | What you will find |
