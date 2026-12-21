@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>7470M · Instrument panel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192934;background:#edf1f3;font:15px system-ui,sans-serif}
+header{background:#122535;color:#fff}header>div,main{max-width:1250px;margin:auto;padding:0 28px}
+header>div,.row,nav,.buttons{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header>div{min-height:78px}header b{font-size:22px;letter-spacing:-.7px}header b span{color:#77e3c9}
+header small{color:#b4c6d0}#badge{margin-left:auto;border:1px solid currentColor;padding:5px 12px;border-radius:20px;font:bold 13px monospace;color:#ffd57b}
+#badge[data-state=UNCALIBRATED]{color:#ffca72}#initialSetup{border-left:3px solid #ffca72;margin-bottom:12px}#badge[data-state=READY]{color:#78ebc4}#badge[data-state=FAULT]{color:#ff998b}
+nav{gap:26px;margin:12px 0 20px;border-bottom:1px solid #cbd4da}
+button,select,input,a{font:inherit;color:inherit}button,select,input{border-radius:7px;background:white;border:1px solid #becbd1;padding:10px 13px;min-height:42px}
+button,a{cursor:pointer;font-weight:600}button:hover:enabled{border-color:#008172;background:#eefaf7}
+button:disabled,a[aria-disabled=true]{opacity:.47;cursor:default;pointer-events:none}
+nav button{background:transparent!important;border:0;border-bottom:3px solid transparent!important;padding:14px 0;border-radius:0;color:#566975}
+nav button.active{border-bottom-color:#007967!important;color:#006e5e}
+.grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(330px,1fr);gap:18px}
+section,article{background:white;border:1px solid #d5dfe3;border-radius:14px;min-width:0;padding:22px}
+section+section,article+article{margin-top:16px}
+.screen{background:#102b34;color:#97f4d0;padding:24px;border:0}
+.screen .row{color:#a7c7ca;font:14px ui-monospace,monospace;justify-content:space-between}
+#display{font:500 clamp(32px,5.1vw,64px) ui-monospace,Consolas,monospace;white-space:nowrap;letter-spacing:-.06em;text-align:right;padding:30px 0 8px;overflow:auto}
+#exact{color:#b0d6d7;text-align:right;overflow-wrap:anywhere;font:14px monospace;min-height:22px}
+h2,h3{font-size:17px;margin:0}h3{font-size:15px}p,small,.muted,label{color:#526774;line-height:1.55}
+p{margin:10px 0}label{font-size:14px}select,input{display:block;width:100%;margin-top:5px;color:#152733;min-width:0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:18px 0}
+.wide{grid-column:span 2}.buttons{gap:10px}#run{background:#007964;border-color:#007964;color:white;flex:1}
+#run:hover:enabled{background:#006452}#stop{color:#a3372a}a{color:#007361;text-underline-offset:3px}
+.row{justify-content:space-between}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:15px;margin-top:16px}
+.metrics b{display:block;font:600 16px ui-monospace,monospace;margin-top:4px;overflow-wrap:anywhere}
+canvas{display:block;width:100%;height:190px;margin:10px 0}
+#notice{background:#fff4d8;color:#694808;border-left:4px solid #df941b;padding:12px;margin:12px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#102633;color:#cdece7;padding:15px;max-height:380px;overflow:auto;font:13px/1.6 monospace;border-radius:9px}
+.scroll{overflow:auto;max-height:330px;margin-top:10px}table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:9px;text-align:right;border-bottom:1px solid #e1e9ed}th{background:#f2f6f7;position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}footer{margin:20px 0;color:#61747f;font-size:13px}
+[hidden]{display:none!important}#filter{width:min(100%,290px);margin:0}
+@media(max-width:820px){.grid{grid-template-columns:1fr}header>div,main{padding:0 14px}header>div{gap:8px}header small{font-size:11px}section,article,.screen{padding:16px}#display{font-size:clamp(28px,6.6vw,48px)}nav{gap:18px}}
+#calibration h3{margin:18px 0 8px}#calibration table{width:100%;font:14px ui-monospace,Consolas,monospace}
+#calibration th,#calibration td:first-child{font-family:system-ui,sans-serif}
+#calibration tr:nth-child(even){background:#f6fafb}
+#acalAll{width:100%;background:#006e5e;color:white}
+#discoveryForm{border-block:1px solid #d5dfe3;margin:18px 0;padding:16px 0}
+#discoveryFields{display:grid;gap:10px;border:0;margin:12px 0;padding:0;min-width:0}
+#netFields{padding:0;border:0;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+#netFields :disabled{background:#edf1f3;color:#697982}
+#netSave{background:#007964;color:white}#netLive{margin:18px 0 24px;overflow-wrap:anywhere}
+@media(max-width:550px){#netFields{display:block}#netFields label{display:block;margin-bottom:12px}nav{gap:12px;font-size:14px}}
+#access{margin-left:auto}#accounts section{max-width:530px;margin:auto}#authForm label{display:block;margin:14px 0}
+#enter,#applyService{background:#007964;color:white}#readOnly{margin:0 0 14px;color:#516875}
+#welcome h1{margin:8px 0;font-size:32px}#wDesc,#welcome .metrics b{overflow-wrap:anywhere}
+#welcome .metrics{margin:16px 0 22px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#welcome .grid{margin-top:16px}#wAddress code{display:block;background:#f0f6f7;padding:10px;border-radius:6px;margin-top:8px;overflow-wrap:anywhere}
+#identify{color:#174141}#idNote{color:#98ebd6;margin:0}#calPage article{align-self:start}#calPage button{margin:6px 0}
+@media(max-width:680px){nav{gap:4px 14px}nav button{padding:8px 0}#access{margin:0}}
+#metPage label{display:block;margin-top:12px}#metPage .fields{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 10px}
+#metPage .scroll{overflow:auto;max-height:360px}#metPage table{font:13px monospace;white-space:nowrap}#metPage td,#metPage th{padding:9px}
+#zeroSection h3{margin:16px 0 8px}#zeroSection .fields{margin-bottom:12px}
+#zeroRun,#zeroApply{background:#007967;color:white}#manualMet summary{cursor:pointer;color:#006e5e}#autoMet,#recordMet{background:#007967;color:white;width:100%}#metPage article{grid-column:auto}
+</style>
+<header><div><b>ADCMT <span>7470M</span></b><small id="sn">Connecting…</small><span id="badge">● WAITING</span></div></header>
+<main>
+<nav><button id="about">Instrument</button><button class="active" id="home">Measurements</button><button id="calTab">Calibration</button><button id="diag">Diagnostics</button><button id="lan">Network</button><button id="access">Sign in</button></nav>
+<section id="initialSetup" hidden>
+<div class="row"><h2>Initial Setup</h2><button id="setupNext">Continue</button></div>
+<p id="setupRefs"></p><p id="setupStep" role="status"></p>
+</section>
+<div id="readOnly" hidden>Measurements and ACAL available · <button id="unlock">Sign in for network settings and external calibration</button></div>
+<div id="welcome" hidden>
+<section class="screen"><div class="row"><div><small style="color:#a7d8ce">LXI · WELCOME</small>
+<h1>ADCMT 7470M</h1><div id="wDesc">Digital multimeter</div></div>
+<button id="identify">Locate instrument · D2</button></div><p id="idNote" role="status"></p></section>
+<div class="grid"><section><div class="row"><h2>Instrument identity</h2><a href="/lxi/identification">XML</a></div>
+<div class="metrics" id="wIdentity"></div><h3>Network interfaces</h3><div id="wAddress"></div>
+<p id="wNote" role="status"></p></section>
+<article><div class="row"><h2>Local network</h2><button id="wLan">Configure LAN</button></div>
+<div id="wNetwork" class="metrics"></div>
+<p><a href="/lxi/schemas/InstrumentIdentification/2.0">Identification schema (XSD)</a></p>
+<small>Experimental controller on S9. No LXI certification.</small></article></div></div>
+<div id="accounts" hidden><section>
+<h2 id="accessTitle">Instrument access</h2>
+<p>Measurements and ACAL are available without signing in. Sign in for 30 minutes to configure the network or perform external calibration. Signing in ends the previous session.</p>
+<form id="authForm">
+<input hidden autocomplete="username" value="7470M">
+<label><span id="pwCaption">Password</span><input id="pw" type="password" maxlength="128" required autocomplete="current-password"></label>
+<div id="changeBox" hidden>
+<label>New password · 12 characters minimum<input id="newPw" type="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
+<label>Repeat password<input id="repeatPw" type="password" maxlength="128" autocomplete="new-password"></label></div>
+<div class="buttons"><button id="enter">Sign in</button><button type="button" id="leave" hidden>Sign out</button></div>
+<p id="authMsg" role="status"></p></form></section></div>
+<div id="notice" role="status" hidden></div>
+<div class="grid" id="meter">
+<div>
+<section class="screen"><div class="row"><span id="kind">DCV</span><span id="status">—</span></div>
+<div id="display">—</div><div id="exact"></div></section>
+<section><div class="row"><h2 id="seriesTitle">Latest series</h2><a id="save" download="7470M.csv">Download CSV</a></div>
+<canvas id="chart" aria-label="Reading by sample number"></canvas><div class="metrics" id="stats"></div></section>
+</div>
+<article><div class="row"><h2>Acquisition settings</h2><button id="sync">From instrument</button></div>
+<form id="settings"><div class="fields">
+<label class="wide">Mode<select id="flow"><option value="0">Finite series</option><option value="1">Continuous</option></select></label>
+<label class="wide">Function<select id="mode"><option>DCV · DC voltage</option><option>2W · Resistance</option><option>4W · Resistance</option><option>VREF · Internal reference</option></select></label>
+<label>Range<select id="range"></select></label><label>Terminals<select id="rear"><option>FRONT</option><option>REAR</option></select></label>
+<label>Integration time<select id="plc"><option value="0">1 ms</option><option value="1">1 PLC</option><option value="5">5 PLC</option><option value="10" selected>10 PLC</option><option value="100">100 PLC</option></select></label>
+<label>Line frequency<select id="hz"><option value="50">50 Hz</option><option value="60">60 Hz</option></select></label>
+<label class="wide" id="ocompField" hidden>Offset compensation (Ω)<select id="ocomp"><option value="0">OCOMP OFF</option><option value="1">OCOMP ON · experimental</option></select></label>
+<label>Autozero<select id="az"><option value="1">AZ ON</option><option value="0">AZ OFF</option></select></label>
+<label><span id="pointsLabel">Samples</span><input type="number" value="1" id="count" min="1" max="10000" required></label></div>
+<div class="buttons"><button id="run" disabled>Measure</button><button type="button" id="stop" disabled>Stop</button></div></form>
+<p id="hint"></p><small>Starting replaces the buffer. Closing this page leaves acquisition running. In continuous mode, Stop completes the current reading and retains the last window.</small>
+</article></div>
+<div id="details" hidden>
+<section>
+<div class="row"><h2>AZ settling times</h2><small>Temporary · µs</small></div>
+<p>Applies to DCV, VREF, 2W and internal taps. AUTO uses the A01 timing table. Clear a field to restore AUTO.</p>
+<div class="scroll"><table><thead><tr><th>Gain</th><th>Ground P8, µs</th><th>Signal, µs</th></tr></thead>
+<tbody id="azRows"></tbody></table></div>
+<div class="row"><button id="azApply">Apply</button><button id="azReset">All AUTO</button><button id="azReload">Reload</button>
+<small id="azInfo" role="status"></small></div>
+<small>0–100,000 µs. Changes apply from the next run until reset. Calibration and 4W use their own timings.</small>
+</section>
+<section><div class="row"><h2>Instrument status</h2><span id="boot"></span></div><div class="metrics" id="health"></div>
+<p id="lanInfo"></p><a href="/lxi/identification">LXI identification · XML</a><p id="refs"></p><p id="route"></p></section>
+<section><h2>SCPI sessions <span id="sessionCount"></span></h2><div class="scroll"><table><thead><tr><th>Slot</th><th>Transport</th><th>Lock</th><th>Activity</th></tr></thead><tbody id="sessionRows"></tbody></table></div></section>
+<section><h2>Last reading phases</h2><small id="phaseInfo"></small><div class="scroll"><table><thead><tr><th>Input</th><th>Gain</th><th>ADDT · hex</th><th>Step, µs</th><th>To ADTRG, ms</th><th>To ADDT, ms</th></tr></thead><tbody id="phases"></tbody></table></div></section>
+<section><div class="row"><h2>Self-test and ACAL</h2><a href="/api/post" download="7470M-post.txt">Download log</a></div>
+<p id="summary"></p><div class="row"><select id="group" style="width:auto"><option value="">Full log</option><option value="DIAG ">DIAG</option><option value="ICAL ">ACAL</option><option value="fail">Errors</option></select><input id="filter" placeholder="Example: cid=10 " aria-label="Filter log"></div><pre id="log"></pre></section>
+</div>
+<div id="calPage" hidden>
+<nav aria-label="Calibration"><button id="toMet" class="active">Metrology</button><button id="toAcal">ACAL and current data</button></nav>
+<div class="grid" id="metPage">
+<div style="min-width:0">
+<section><div class="row"><h2>Internal references</h2><small id="metProfile"></small></div>
+<div class="metrics" id="metRefs"></div></section>
+<section id="zeroSection"><h2>Input zeros · DCV, 2W and 4W</h2>
+<p id="zeroBanks"></p>
+<p>Disconnect all sources from both sides. Short INPUT HI/LO and SENSE HI/LO at one point on the selected side. The standard setup also connects GUARD to this point. Allow about five minutes to settle.</p>
+<div class="fields"><label>Terminals<select id="zeroSide"><option value="0">FRONT</option><option value="1">REAR</option></select></label>
+<label>Short<select id="zeroShort"><option value="">Select</option><option>4W + GUARD</option><option>4W without GUARD</option></select></label></div>
+<div class="buttons"><button id="zeroRun" disabled>Measure zeros</button><button id="zeroCancel" hidden>Abort</button></div>
+<p role="status" id="zeroNote"></p>
+<div id="zeroReview" hidden><div id="zeroResult"></div>
+<p>Corrections are in V and Ω. Review within five minutes of completion. On timeout, the previous bank remains active.</p>
+<div class="buttons"><button id="zeroApply" disabled>Apply 19 zeros</button><button id="zeroReject" disabled>Discard</button></div></div>
+<div id="zeroHistory"></div></section>
+<section><div class="row"><h2>Reference drift · ppm</h2><select id="refKind" style="width:auto" aria-label="Reference"><option value="0">VREF · V</option><option value="1">RREF · Ω</option></select></div>
+<p id="driftNote"></p><canvas id="drift" aria-label="Drift relative to first calibration"></canvas>
+<div class="row"><small>● Result　│ Standard ±U　┄ Forecast</small>
+<label>After last point<select id="horizon"><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">365 days</option></select></label></div>
+<div class="metrics" id="prediction"></div><p id="fitNote"></p>
+<small>Estimated contribution to readings from reference drift alone, assuming an unchanged profile. Total instrument error requires a separate assessment.</small></section>
+<section><div class="row"><h2>External calibration log</h2><a href="/api/journal" download="7470M-history.json">All records · JSON</a></div>
+<p id="metInfo" role="status"></p><div id="metTable"></div><button id="reloadMet">Refresh log</button></section>
+</div>
+<article><h2>External calibration</h2><p id="metCaption"></p>
+<label>Calibration date<input type="date" id="metDate" min="1970-01-01" max="2099-12-31"></label>
+<small>Based on the browser clock. Check the date.</small>
+<label>Standard · model and serial number<input id="standard" maxlength="47" placeholder="Example: 732B SN-001"></label>
+<label>Certified value, <span class="metUnit"></span><input id="assigned" inputmode="decimal"></label>
+<div class="fields"><label>Standard U, ppm<input id="unc" placeholder="Unknown" inputmode="decimal"></label><label>Coverage factor k<input id="coverage" placeholder="Required with U" inputmode="decimal"></label></div>
+<small>Expanded relative uncertainty at the calibration point. Leave both fields blank if unknown.</small>
+<p id="wiring"></p>
+<button id="autoMet" disabled>Measure and apply</button>
+<button id="cancelMet" hidden>Abort calibration</button>
+<p id="metMessage" role="status"></p>
+<details id="manualMet"><summary>Add historical point</summary>
+<label>Calculated internal reference value, <span class="metUnit"></span><input id="observed" inputmode="decimal"></label>
+<p>Enter the internal reference value obtained from external calibration. Logging this point leaves active coefficients unchanged.</p>
+<button id="recordMet" disabled>Add to log</button></details>
+</article></div>
+<div class="grid" id="acalPage" hidden>
+<section id="calibration"><div class="row"><h2>Calibration coefficients</h2><a href="/api/calibration" download="7470M-calibration.json">Download JSON</a></div>
+<p id="bankInfo"></p><div id="calTables"></div></section>
+<article><h2>Autocalibration</h2>
+<p>Disconnect external sources from FRONT and REAR. Starting clears the reading buffer.</p><button id="acalAll" disabled>ACAL · DCV + OHM</button>
+<div class="buttons"><button id="acalDC" disabled>ACAL DCV</button><button id="acalOH" disabled>ACAL OHM</button></div>
+<button id="acalOff" disabled>ACAL OHM + OFF baseline</button>
+<p id="calInfo"></p>
+<small>The new bank takes effect after successful completion and write verification.</small>
+</article></div></div>
+<div id="network" class="grid" hidden>
+<section>
+<div class="row"><h2>Network profile</h2><small id="netGen"></small></div>
+<form id="netForm"><fieldset id="netFields" class="fields" disabled>
+<label>Instrument hostname<input id="netHost" maxlength="32" required pattern="[a-z0-9][a-z0-9\-]{0,31}" spellcheck="false" autocapitalize="off"></label>
+<label>IPv4 mode<select id="netManual"><option value="0">Auto · DHCP / AutoIP</option><option value="1">Static IP</option></select></label>
+<label>IP address<input id="netIp" placeholder="192.168.1.50" maxlength="15" inputmode="decimal"></label>
+<label>Subnet mask<input id="netMask" placeholder="255.255.255.0" maxlength="15" inputmode="decimal"></label>
+<label class="wide">Gateway<input id="netGateway" placeholder="Optional" maxlength="15" inputmode="decimal"></label>
+<label>Primary DNS<input id="netDns1" maxlength="15" inputmode="decimal"></label>
+<label>Secondary DNS<input id="netDns2" maxlength="15" inputmode="decimal" placeholder="Optional"></label>
+</fieldset>
+<div class="buttons"><button id="netSave" disabled>Save for trial boot</button>
+<button type="button" id="netCancel" hidden>Revert changes</button>
+<button type="button" id="netReload">Reload</button></div>
+<p id="netMsg" role="status"></p></form></section>
+<article><h2>Current connection</h2><div id="netLive" class="metrics"></div>
+<form id="discoveryForm"><h3>Network discovery</h3>
+<fieldset id="discoveryFields" disabled>
+<label>mDNS and DNS-SD<select id="mdnsSwitch"><option value="1">Enabled</option><option value="0">Disabled</option></select></label>
+<label>Service name<input id="serviceLabel" maxlength="96" placeholder="Default" autocomplete="off"></label>
+<small>Up to 63 UTF-8 bytes. Clear the field to restore the factory name.</small>
+<button id="applyService">Apply without restarting</button></fieldset>
+<small id="serviceMsg" role="status"></small></form>
+<h3>Applying changes</h3>
+<p>After saving, restart the controller. Open the panel at the new address and confirm the profile on the Network tab.</p>
+<p>If you lose access, restart the controller again to restore the last confirmed profile.</p>
+<small>Without DHCP, AutoIP selects a 169.254.x.x address. For a direct connection, keep the PC and instrument on the same network segment.</small>
+</article></div>
+<footer id="footer"></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), modes=['DCV','2W Ω','4W Ω','VREF'], names=[['100 mV','1 V','10 V','100 V','1000 V'],['10 Ω','100 Ω','1 kΩ','10 kΩ','100 kΩ','1 MΩ','10 MΩ']];
+let state,dirty=false,online=false,inFlight=false,pending=false,report='',key='',values=[],seriesUnit='',reportKey='',phaseKey='',message='';
+const unit=m=>m===1||m===2?'Ω':'V', url='/api/';
+function fmt(v,u,digits=10){
+ const a=Math.abs(v), e=a===0?0:Math.min(6,Math.max(-9,Math.floor(Math.log10(a)/3)*3));
+ return (v/10**e).toPrecision(digits)+' '+({'-9':'n','-6':'µ','-3':'m',0:'',3:'k',6:'M'}[e])+u
+}
+// Fetch the bytes over the same authenticated origin as the panel. Export a
+// local object URL, avoiding a second network request in the download manager.
+for(const link of document.querySelectorAll('a[download]')){
+ link.addEventListener('click',async e=>{
+  e.preventDefault();
+  if(!link.hasAttribute('href')||link.dataset.loading||link.getAttribute('aria-disabled')==='true')return;
+  const href=link.href;
+  link.dataset.loading='1';
+  try{
+   const response=await fetch(href,{mode:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+   if(!response.ok)throw Error(response.status===409?'Series unavailable or still running.':'HTTP '+response.status);
+   const payload=await response.blob();
+   if(!payload.size)throw Error('Empty response.');
+   const file=document.createElement('a'),object=URL.createObjectURL(payload);
+   file.download=link.download;file.href=object;
+   document.body.append(file);file.click();file.remove();
+   setTimeout(()=>URL.revokeObjectURL(object),60000)
+  }catch(err){alert('Could not retrieve '+link.download+'. '+err.message)}
+  finally{delete link.dataset.loading}
+ })
+}
+async function api(path,body){
+ const response=await fetch(url+path,{cache:'no-store',signal:AbortSignal.timeout(path==='login'||path==='password'?30000:6000),...(body===undefined?{}:{method:'POST',headers:{'X-7470-Panel':'1'},body})});
+ if(response.status===401){rights(false);throw Error('A valid password is required.')}
+ if(response.status===429)throw Error('Try signing in again in a few seconds.');
+ if(!response.ok)throw Error(response.status===409?'Command rejected. Check control ownership and instrument status.':response.status===403?'Open this page using the instrument IPv4 address.':'HTTP error '+response.status);
+ return response.text();
+}
+function metrics(el,pairs){
+ el.replaceChildren();
+ for(const [label,value] of pairs){const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');s.textContent=label;b.textContent=value;d.append(s,b);el.append(d)}
+}
+function draw(){
+ const canvas=$('chart'),w=canvas.clientWidth,h=canvas.clientHeight;if(!w)return;
+ const scale=devicePixelRatio||1;canvas.width=w*scale;canvas.height=h*scale;
+ const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.font='12px monospace';ctx.fillStyle='#56707d';
+ if(!values.length){ctx.fillText('No completed measurements',10,95);return}
+ let lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;
+ if(!span){span=Math.max(1e-9,Math.abs(hi)*1e-6);lo-=span/2;hi+=span/2}
+ for(let i=0;i<5;i++){let y=14+i*38;ctx.strokeStyle='#dbe5e8';ctx.beginPath();ctx.moveTo(98,y);ctx.lineTo(w-7,y);ctx.stroke();ctx.fillText((hi-i*span/4).toExponential(4),0,y+4)}
+ const end=state?.total||values.length;
+ ctx.fillText(String(end-values.length+1),98,187);
+ if(values.length>1){ctx.textAlign='right';ctx.fillText(String(end),w-7,187)}
+ ctx.strokeStyle='#008571';ctx.fillStyle='#008571';ctx.lineWidth=1.6;ctx.beginPath();
+ values.forEach((v,i)=>{const x=98+(w-105)*(values.length===1?.5:i/(values.length-1)),y=14+152*(hi-v)/span;ctx.lineTo(x,y);if(values.length<100)ctx.fillRect(x-2,y-2,4,4)});ctx.stroke();
+}
+function series(data,u){
+ values=data;seriesUnit=u;draw();const n=data.length;
+ const canSave=n&&!state?.busy;$('save').setAttribute('aria-disabled',String(!canSave));if(canSave)$('save').href=url+'series.csv';else $('save').removeAttribute('href');
+ const a=n?state.stats:null;
+ metrics($('stats'),[['Total samples',a?.n??0],['Mean',a?fmt(a.mean,u,10):'—'],['Std. dev.',a?.sd!=null?fmt(a.sd,u,4):'—'],['Peak-to-peak',a?.n>1?fmt(a.span,u,4):'—'],['Minimum',a?fmt(a.min,u,10):'—'],['Maximum',a?fmt(a.max,u,10):'—']]);
+}
+function ranges(){const opts=['Auto',...names[[1,2].includes($('mode').selectedIndex)?1:0]];$('range').replaceChildren(...opts.map((t,i)=>new Option(t,i)))}
+function sync(){
+ if(!state)return;
+ $('mode').selectedIndex=state.mode;ranges();$('range').value=state.auto?0:state.range;$('rear').selectedIndex=state.rear;
+ for(const id of ['az','hz','plc','count','ocomp'])$(id).value=state[id];
+ $('flow').value=state.window?'1':'0';
+ if(state.window)$('count').value=state.window;
+ $('count').max=state.capacity;dirty=false;hint()
+}
+function hint(){
+ const m=$('mode').selectedIndex;
+ $('az').disabled=m===2||m===3;
+ $('range').disabled=$('rear').disabled=m===3;
+ if(m===3){$('az').value='1';$('range').value='3'}
+ $('ocompField').hidden=!m||m===3;
+ $('ocomp').disabled=!m||m===3||!+$('range').value||+$('range').value>4;
+ if($('ocomp').disabled)$('ocomp').value='0';
+ const flow=$('flow').value==='1';
+ $('pointsLabel').textContent=flow?'Window, samples':'Samples';
+ $('run').textContent=flow?'Start':'Measure';
+ $('hint').textContent=(m===3?'P9 − P8 · ×1 · no terminal zero correction. ':m===2?'4W uses an HI/LO pair. ':m===1?'Starting enables the test current. ':'')+(dirty?'Unapplied changes.':'');
+}
+function canMeasure(s){
+ return s?.phase==='READY'||(s?.phase==='UNCALIBRATED'&&!!s.dcgen&&!!s.ohmgen);
+}
+function render(){
+ const s=state;if(!s)return;
+ const allowed=online&&canMeasure(s)&&!pending;
+ const setup=online&&s.phase==='UNCALIBRATED';
+ $('initialSetup').hidden=!setup;
+ if(setup){
+  const acal=!!(s.dcgen&&s.ohmgen),side=s.zeroMask&1?'REAR':'FRONT';
+  const ref=s.vrefStatus==='NOMINAL'?'DCV':'OHM';
+  $('setupRefs').textContent='VREF · '+s.vref+' V · '+s.vrefStatus+'   /   RREF · '+s.rref+' Ω · '+s.rrefStatus;
+  const warning=[s.vrefStatus,s.rrefStatus].includes('NOMINAL')?'Nominal values require external calibration. ':'';
+  $('setupStep').textContent=warning+'Measurement accuracy is not guaranteed. '+(
+   s.busy?(s.acal?'Calibration in progress. Follow the prompts on the Calibration tab.':'Measurement in progress.'):
+   !acal?'Disconnect all sources and shorts before running full ACAL.':
+   !s.zeros?'Sign in and calibrate '+side+' input zeros with a four-terminal short. Review the results before saving.':
+   'Sign in and perform external '+ref+' calibration using a known standard.');
+  $('setupNext').textContent=!acal?'Open ACAL':!s.zeros?'Open '+side+' zero calibration':'Open external '+ref+' calibration';
+  $('setupNext').disabled=!!(pending||s.busy||s.locked);
+ }
+ $('cancelMet').hidden=!(s.acal>=5&&s.acal<7&&s.web);
+ $('cancelMet').disabled=!allowed||!!s.calbusy;
+ $('badge').dataset.state=online?s.phase:'FAULT';$('badge').textContent='● '+(!online?'OFFLINE':s.phase);
+ $('sn').textContent='S/N '+s.serial;
+ $('run').disabled=!allowed||!!(s.locked||s.busy);
+ $('acalOff').disabled=$('acalAll').disabled=$('acalDC').disabled=$('acalOH').disabled=$('run').disabled||!s.dcgen;
+ if(setup)$('acalAll').disabled=!!(pending||s.locked||s.busy);
+ const progress=s.acal>=7?'Zeros '+(s.acal===7?'FRONT':'REAR')+' · '+s.probes+' / 400':s.acal>=5?'External calibration '+(s.acal===5?'DCV':'Ω')+' · '+s.probes+' / '+(s.acal===5?260:612):s.acal?'ACAL '+(s.acal===3?(s.probes<200?'DCV → Ω':'DCV ✓ · Ω'):s.acal===1?'DCV':'OHM')+' · '+s.probes+' / '+[0,200,452,652,512][s.acal]:'';
+ $('calInfo').textContent=(s.acerr?'Calibration aborted. ':'')+(s.dcgen?'DCV #'+s.dcgen+' · Ω #'+s.ohmgen+(s.ohmgen<s.dcgen?' · Ω predates the latest ACAL DCV':''):'Bank unavailable');
+ $('stop').disabled=!!s.acal||!!s.calbusy||!allowed||!s.web||!s.busy||!!s.stopping;
+ $('stop').textContent=s.stopping?'Finishing…':'Stop';
+ $('seriesTitle').textContent=s.window&&s.total>s.n?'Plot of last '+s.n+' · statistics for entire series':s.busy?'Current series':'Latest series';
+ const notice=!online?'Connection lost. Readings unavailable.':message||(
+ s.phase==='FAULT'?'Instrument fault. Open Diagnostics.':s.phase==='INITIALIZE'?'Starting up and running self-test…':
+ s.locked?'An SCPI session has control.':s.overload?'Range overload':s.error?'Start failed '+s.error:'');
+ $('notice').textContent=notice;$('notice').hidden=!notice;
+ const valid=online&&canMeasure(s)&&Number.isFinite(s.value)&&modes[s.resultMode]!==undefined;
+ const m=valid?s.resultMode:s.mode;
+ $('kind').textContent=modes[m]+'  ·  '+(valid?'Last reading':'Waiting');
+ $('status').textContent=progress?progress:s.busy?(s.web?(s.continuous?'● Continuous · # '+s.total:s.n+' / '+s.count):'SCPI session'):s.n?'# '+s.total:'—';
+ $('display').textContent=valid?(s.value>=0?'+':'')+fmt(s.value,unit(m)):'—';
+ $('exact').textContent=valid?String(s.value)+' '+unit(m):'';
+ $('footer').textContent=location.host+'   ·   SCPI TCP 5025   ·   '+modes[s.mode]+' / '+(s.mode===3?'P9':s.rear?'REAR':'FRONT')+' / '+(s.auto?'AUTO ':'')+names[[1,2].includes(s.mode)?1:0][s.range-1]+' / '+(s.plc?s.plc+' PLC':'1 ms')+' / '+s.hz+' Hz / AZ '+(s.az?'ON':'OFF')+(s.ocomp?' / OCOMP ON':'');
+}
+function filter(){
+ const q=$('filter').value.toLowerCase(),g=$('group').value;
+ $('log').textContent=report.split('\n').filter(l=>(g==='fail'?/ FAIL | BLOCKED|stage=FAULT|err=[1-9]|PLATFORM/.test(l):l.startsWith(g))&&l.toLowerCase().includes(q)).join('\n')||'No matches';
+}
+let calKey='',lanTime=0;
+let externalPending=0,zeroPending=0,zeroPreview=null,zeroSending=false;
+function zeroRights(){
+ const block=zeroSending||!edit||!online||!journal?.free||!profile||profile.boot!==state?.boot||
+   !(state?.phase==='READY'||(state?.phase==='UNCALIBRATED'&&state.dcgen&&state.ohmgen))||state?.locked;
+ $('zeroRun').disabled=!!(block||state.busy||!$('zeroShort').value);
+ $('zeroSide').disabled=$('zeroShort').disabled=!!(state?.busy||zeroSending);
+ $('zeroCancel').hidden=!(state?.acal>=7&&!state.review&&!state.calbusy);
+ $('zeroReview').hidden=!(state?.review&&zeroPreview?.request===state.request);
+ $('zeroApply').disabled=$('zeroReject').disabled=!!(block||$('zeroReview').hidden)
+}
+$('zeroShort').onchange=zeroRights;
+$('zeroSide').onchange=()=>{$('zeroShort').value='';zeroRights()};
+$('zeroCancel').onclick=()=>send(true);
+$('zeroRun').onclick=async()=>{
+ const side=+$('zeroSide').value,short=$('zeroShort').value,day=$('metDate').valueAsNumber/dayMs;
+ if(!Number.isInteger(day)||!$('metDate').validity.valid){$('zeroNote').textContent='Check the calibration date.';return}
+ if(!short||!confirm('Zeros '+(side?'REAR':'FRONT')+' · '+short+' · '+dayLabel(day)+'. Sources disconnected and short installed? Current up to 10 mA. The reading buffer will be cleared.'))return;
+ zeroSending=true;zeroRights();
+ try{
+  state=JSON.parse(await api('zero-cal',[profile.boot,profile.serial,profile.bank,journal.rows.length,day,side+2,short,0,'SHORT',0,0].join(',')));
+  zeroPending=profile.bank;zeroPreview=null;render()
+ }catch(e){$('zeroNote').textContent=e.message}
+ finally{zeroSending=false;zeroRights()}
+};
+async function decideZero(accept){
+ const z=zeroPreview;
+ if(!z||!state.review||state.request!==z.request||z.boot!==state.boot)return;
+ if(accept&&!confirm('Save new zeros for '+(z.side?'REAR':'FRONT')+' to both log copies and apply them?'))return;
+ zeroSending=true;zeroRights();
+ try{state=JSON.parse(await api('zero-decision',[z.boot,z.request,z.side,accept].join(',')))}
+ catch(e){$('zeroNote').textContent=e.message}
+ finally{zeroSending=false;zeroRights()}
+}
+$('zeroApply').onclick=()=>decideZero(1);$('zeroReject').onclick=()=>decideZero(0);
+async function showZero(s){
+ if(s.acal>=7){
+  if(!zeroPending)zeroPending=profile?.bank;
+  const side=s.acal===7?'FRONT':'REAR';
+  $('zeroNote').textContent=side+' · '+s.probes+' / 400 · '+(s.review?'Review the results before saving.':s.calbusy?'Finishing':'Keep connections unchanged.');
+  if(s.review&&zeroPreview?.request!==s.request){
+   const z=JSON.parse(await api('zero-cal'));
+   if(z.boot!==s.boot||z.request!==s.request||z.side!==s.acal-7)return;
+   zeroPreview=z;$('zeroResult').replaceChildren();
+   calTable(side+' · '+z.temperature.toFixed(2)+' °C',['Function','Range','Old, counts','New, counts','Correction'],z.rows.map(([m,i,old,v,a])=>[modes[m],names[m?1:0][i],old,v,a]),'zeroResult')
+  }
+ }else if(zeroPending&&!s.busy&&profile){
+  const previous=zeroPending;zeroPending=0;zeroPreview=null;$('zeroShort').value='';
+  await loadMet();
+  const r=journal?.rows.find(r=>r[2]>=2&&r[10]===previous&&r[11]===profile.bank);
+  $('zeroNote').textContent=r&&!s.acerr?'Zeros '+(r[2]===2?'FRONT':'REAR')+' applied · bank #'+profile.bank:'Zero calibration unconfirmed. Check the bank and log.'
+ }
+ zeroRights()
+}
+let journal=null,profile=null,savingMet=false,metTicket=0;
+const dayMs=86400000,dayLabel=d=>new Date(d*dayMs).toISOString().slice(0,10);
+$('metDate').value=dayLabel(Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/dayMs));
+function metRights(){
+ zeroRights();
+ $('refKind').disabled=$('reloadMet').disabled=savingMet||state?.acal>=5;
+ const blocked=savingMet||!edit||!online||!journal?.free||!profile||profile.serial!==journal.serial||profile.boot!==state?.boot||state?.busy||!canMeasure(state);
+ $('recordMet').disabled=blocked||state?.phase!=='READY';
+ $('autoMet').disabled=blocked||!state?.zeros||!!state?.locked;
+ $('autoMet').title=!edit?'Sign in as operator':!state?.zeros?'Both FRONT and REAR zeros required':'';
+}
+function subCal(met){
+ $('metPage').hidden=!met;$('acalPage').hidden=met;
+ $('toMet').classList.toggle('active',met);$('toAcal').classList.toggle('active',!met);
+ if(met&&!savingMet)loadMet()
+}
+$('toMet').onclick=()=>subCal(true);$('toAcal').onclick=()=>subCal(false);
+function trend(rows){
+ // One mean per calendar day so repeat runs do not dominate the fit.
+ const days=new Map();
+ for(const [,d,,,,v] of rows){
+  const [m,n]=days.get(d)||[0,0];days.set(d,[m+(v-m)/(n+1),n+1])
+ }
+ if(days.size<3)return null;
+ const a=[...days],x=a.reduce((s,[d])=>s+d,0)/a.length,y=a.reduce((s,[,[m]])=>s+m,0)/a.length;
+ const slope=a.reduce((s,[d,[m]])=>s+(d-x)*(m-y),0)/a.reduce((s,[d])=>s+(d-x)**2,0);
+ const xx=a.reduce((s,[d])=>s+(d-x)**2,0);
+ // Sum of absolute sensitivity coefficients bounds the standard component
+ // for arbitrary correlations between standards, including repeated use.
+ const reference=d=>rows.some(r=>!r[6])?null:rows.reduce((s,[,day,,,,val,U,k])=>
+  s+Math.abs(1/a.length+(d-x)*(day-x)/xx)*(U/k)*val/Math.abs(y+slope*(d-x))/days.get(day)[1],0);
+ return {slope,at:d=>y+slope*(d-x),reference}
+}
+function plotMet(rows,fit,end){
+ const c=$('drift'),w=c.clientWidth,h=c.clientHeight,scale=devicePixelRatio||1;
+ if(!w)return;
+ c.width=w*scale;c.height=h*scale;
+ if(!rows.length)return;
+ const g=c.getContext('2d');g.scale(scale,scale);
+ const first=rows[0][1],last=rows.at(-1)[1],base=rows[0][5],ppm=v=>(v/base-1)*1e6;
+ const yy=rows.flatMap(r=>[ppm(r[5])-(r[6]||0),ppm(r[5])+(r[6]||0)]);
+ if(fit)yy.push(ppm(fit.at(first)),ppm(fit.at(end)));
+ const lo=Math.min(...yy),hi=Math.max(...yy),pad=Math.max(.001,(hi-lo)*.12);
+ const X=d=>first===end?w/2:65+(w-81)*(d-first)/(end-first),Y=v=>12+(h-40)*(hi+pad-v)/(hi-lo+2*pad);
+ function line(a,b,c,d,color){g.strokeStyle=color;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
+ g.font='11px monospace';g.fillStyle='#526774';
+ for(let i=0;i<5;i++){
+  const t=lo-pad+(hi-lo+2*pad)*i/4;
+  line(63,Y(t),w-10,Y(t),'#dfe8eb');g.fillText(+t.toPrecision(4),1,Y(t)+4,60)
+ }
+ g.fillText(dayLabel(first),50,h-5);
+ if(end!==first)g.fillText(dayLabel(end),w-78,h-5);
+ if(fit){
+  g.lineWidth=1.6;line(X(first),Y(ppm(fit.at(first))),X(last),Y(ppm(fit.at(last))),'#3988ae');
+  g.setLineDash([5,4]);line(X(last),Y(ppm(fit.at(last))),X(end),Y(ppm(fit.at(end))),'#b36312');g.setLineDash([])
+ }
+ for(const [,d,,,,v,u] of rows){
+  const x=X(d),y=ppm(v);
+  if(u)line(x,Y(y-u),x,Y(y+u),'#007967');
+  g.fillStyle='#007967';g.beginPath();g.arc(x,Y(y),3.7,0,Math.PI*2);g.fill()
+ }
+}
+function renderMet(){
+ const kind=+$('refKind').value,u=kind?'Ω':'V',name=kind?'RREF':'VREF';
+ $('wiring').textContent=kind?'FRONT · 4W · 9–11 kΩ. Disconnect all voltage sources. Test current 1 mA. ACAL Ω with an OFF baseline check follows.':'FRONT · INPUT HI/LO · +9 to +11 V. Check polarity. ACAL DCV follows with no test current.';
+ $('metCaption').textContent='Result for '+name+' · '+u;
+ document.querySelectorAll('.metUnit').forEach(e=>e.textContent=u);
+ metRights();
+ const rows=(journal?.rows||[]).filter(r=>r[2]===kind).sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+ const fit=trend(rows),last=rows.at(-1),end=last?last[1]+(fit?+$('horizon').value:0):0;
+ $('drift').hidden=!last;$('horizon').disabled=!fit;
+ $('driftNote').textContent=last?'Baseline '+dayLabel(rows[0][1])+' · '+rows[0][5]+' '+u:'Add the first point to plot drift.';
+ plotMet(rows,fit,end);
+ const pairs=[];
+ if(last)pairs.push(['Last point · '+dayLabel(last[1]),last[5]+' '+u]);
+ if(fit&&profile){
+  const v=fit.at(end),active=profile.cid['C'+kind];
+  pairs.push(['Drift, ppm/year',(fit.slope*365.25/rows[0][5]*1e6).toFixed(3)]);
+  const component=v>0?fit.reference(end):null;
+  pairs.push(['Standard contribution u, ppm · up to',component===null?'Unknown':component.toPrecision(4)]);
+  if(v>0)pairs.push(['Forecast for '+dayLabel(end),v.toPrecision(10)+' '+u],['Reading contribution, ppm',((active/v-1)*1e6).toFixed(3)])
+ }
+ metrics($('prediction'),pairs);
+ $('fitNote').textContent=fit?'Linear trend of daily means. '+(end-last[1]>last[1]-rows[0][1]?'Forecast extends beyond the length of the history. ':'')+'The estimate of u includes U/k and possible correlation between standards at unit relative sensitivity. It excludes scatter and nonlinear drift.':'Forecast requires three distinct dates.';
+ $('zeroHistory').replaceChildren();
+ calTable('Zero calibration history',['Date','Terminals','Short','10 V zero','°C','Bank'],(journal?.rows||[]).filter(r=>r[2]>=2).reverse().map(r=>[dayLabel(r[1]),r[2]===2?'FRONT':'REAR',r[3],r[5],r[12],r[11]]),'zeroHistory');
+ $('metTable').replaceChildren();
+ calTable(name+' · '+rows.length,['#','Date','Standard','Point, '+u,'Reference, '+u,'U, ppm','k','Previous profile','Previous bank','Application','°C'],rows.reverse().map(([n,d,,s,a,v,U,k,,p,b,g,t])=>[n,dayLabel(d),s,a,v,U??'Unknown',k,p,b,g?'Bank #'+g:'History',t]),'metTable');
+}
+async function loadMet(body){
+ const ticket=++metTicket;
+ try{
+  const result=JSON.parse(await api('journal',body));
+  if(ticket!==metTicket)return;
+  if(state&&result.serial!==state.serial)throw Error('Different instrument');
+  journal=result;
+  $('metInfo').textContent=result.healthy?'Two copies · records '+result.rows.length+' · free '+result.free:'Copies unavailable or inconsistent. Showing common records only. Writes disabled.';
+  if(body){$('observed').value='';$('metMessage').textContent='Saved · #'+result.rows.length}
+ }catch(e){journal=null;$('metInfo').textContent=e.message;if(body)$('metMessage').textContent='Check the log before retrying.'}
+ renderMet()
+}
+$('reloadMet').onclick=()=>loadMet();
+$('refKind').onchange=()=>{
+ for(const id of ['standard','assigned','observed','unc','coverage'])$(id).value='';
+ $('metMessage').textContent='';renderMet()
+};
+$('horizon').onchange=renderMet;
+$('recordMet').onclick=()=>submitMet(false);
+$('autoMet').onclick=()=>submitMet(true);
+$('cancelMet').onclick=()=>send(true);
+async function submitMet(auto){
+ const input=id=>$(id).value.trim(),num=id=>/^[0-9eE+.,-]*$/.test(input(id))?Number(input(id).replace(',','.')):NaN;
+ const d=$('metDate').valueAsNumber/dayMs,k=+$('refKind').value,a=num('assigned'),v=num('observed'),s=input('standard'),U=num('unc'),factor=num('coverage');
+ if(!Number.isInteger(d)||!$('metDate').validity.valid||!s||new TextEncoder().encode(s).length>47||/[^ -~\u0410-\u042F\u0430-\u044F\u0401\u0451]|[,"\\]/.test(s)||!(a>0&&a<=1e10)||
+    (auto?!(a>=(k?9000:9)&&a<=(k?11000:11)):!(v>=(k?9000:6)&&v<=(k?11000:8)))||((input('unc')||input('coverage'))&&!(U>0&&U<=1e6&&factor>=1&&factor<=100))){
+  $('metMessage').textContent='Check the date, standard ID (up to 47 bytes, no commas or quotes), calibration point, reference and U/k fields.';return
+ }
+ if(auto){
+  if(!confirm($('wiring').textContent+' Standard '+s+' · '+a+(k?' Ω':' V')+'. Is REAR disconnected? New coefficients will take effect after verification. The reading buffer will be cleared.'))return;
+  savingMet=true;metRights();
+  try{
+   state=JSON.parse(await api('external',[profile.boot,profile.serial,profile.bank,journal.rows.length,d,k,s,a,'AUTO',U,factor].join(',')));
+   externalPending=profile.bank;
+   $('metMessage').textContent='Calibration started. Keep connections unchanged.';
+   render()
+  }catch(e){$('metMessage').textContent=e.message+' Check the bank and log before retrying.'}
+  finally{savingMet=false;metRights()}
+  return
+ }
+ if(!confirm('Save '+(k?'RREF':'VREF')+' = '+v+' for '+dayLabel(d)+' · '+s+'? This record will remain in the history.'))return;
+ savingMet=true;metRights();
+ try{await loadMet([profile.boot,profile.serial,profile.bank,journal.rows.length,d,k,s,a,v,U,factor].join(','))}
+ finally{savingMet=false;metRights()}
+};
+function calTable(title,head,rows,target='calTables'){
+ if(!rows.length)return;
+ const root=$(target),h=document.createElement('h3'),box=document.createElement('div'),t=document.createElement('table');
+ h.textContent=title;box.className='scroll';box.append(t);root.append(h,box);
+ const line=(parent,items,tag)=>{
+  const tr=parent.insertRow();
+  for(const item of items){const cell=document.createElement(tag);cell.textContent=item??'—';tr.append(cell)}
+ };
+ line(t.createTHead(),head,'th');
+ const body=t.createTBody();for(const r of rows)line(body,r,'td')
+}
+async function calibration(s){
+ const id=[s.boot,s.phase,s.dcgen,s.ohmgen,s.zbank].join(':');
+ if(calKey===id)return;
+ $('calTables').replaceChildren();$('bankInfo').textContent='Loading bank…';
+ const b=JSON.parse(await api('calibration'));
+ if(b.boot!==s.boot||b.serial!==s.serial||(s.dcgen&&(s.dcgen!==b.dc||s.ohmgen!==b.ohm)))return;
+ $('bankInfo').textContent=(b.active?'Active bank #':'Stored data · bank #')+b.bank+' · DCV #'+b.dc+' · Ω #'+b.ohm+(b.dc>b.ohm?' · Ω predates DCV':'');
+ const labels=['Voltage reference, V','Resistance reference, Ω','10 V','1 V','100 mV','1000 V','100 V',
+ 'C7 current, A','C8 current, A','C9 current, A','C10 current, A','C11 current, A','C12 current, A',
+ 'C13 reference, Ω','C14 reference, Ω','C15 reference, Ω','C16 reference, Ω'];
+ for(const i of [19,20,21,22,33])labels[i]='Temperature, °C';
+ labels[23]='External standard, V';labels[24]='External standard, Ω';labels[25]='FRONT 10 V zero, counts';
+ const group=(title,ids)=>calTable(title,['Purpose','CID','Value'],ids.filter(i=>'C'+i in b.cid).map(i=>[labels[i]||'Coefficient','C'+i,b.cid['C'+i]]));
+ group('External calibration · profile #'+b.external,[0,1,17,18,19,20,23,24,25,26,27,28,29,30,31,32,33]);
+ group('ACAL DCV · V/count',[4,3,2,6,5,21]);
+ group('ACAL OHM',[7,8,9,10,11,12,13,14,15,16,22]);
+ const anchors=b.relativeOhm?.anchors;
+ if(anchors) calTable('OHM reference checks · P8 − P9 · '+anchors.pairs+' pairs each',
+   ['Start (counts)','End (counts)','Change (ppm)'],
+   [[anchors.start,anchors.end,anchors.ppm.toFixed(5)]]);
+ calTable('Source off · mean counts',['Stage','P3','P8','Baseline, V','Equivalent, A'],b.off.map(([i,x,y,v,a])=>[({54:'100 µA',55:'1 mA',56:'10 mA'})[i]||'C'+i,x,y,v,a]));
+ const note=document.createElement('p');
+ note.textContent='INL · '+(b.inlPoints?b.inlPoints+' points':'no data')+'   ·   TRANSFER · '+(b.transferMask?'mask '+b.transferMask:'no data')+
+ (b.zero.length?'   ·   Zeros in counts. Correction is subtracted from the result in V or Ω.':'   ·   Zeros not loaded.');
+ $('calTables').append(note);
+ for(const side of [0,1])calTable('Zeros · '+['FRONT','REAR'][side],['Function','Range','Zero','Correction'],b.zero.map(r=>[modes[r[0]],names[r[0]?1:0][r[1]],r[2+2*side],r[3+2*side]]));
+ profile=b;
+ $('zeroBanks').textContent=['FRONT','REAR'].map((side,i)=>side+' · #'+(b.zgen?.[i]||'—')+(b.zgen?.[i]>1?' · '+b.ztemp[i].toFixed(2)+' °C':'')).join('　');
+ $('metProfile').textContent='Profile #'+b.external;
+ metrics($('metRefs'),[['VREF',b.cid.C0+' V · '+(b.vrefStatus||'')],['RREF',b.cid.C1+' Ω · '+(b.rrefStatus||'')]]);
+ renderMet();
+ calKey=id
+}
+async function diagnostics(s,k){
+ if(Date.now()>lanTime){
+  const lan=JSON.parse(await api('discovery'));
+  const [count,...sessions]=(await api('sessions')).trim().split(',');
+  $('sessionCount').textContent=count;
+  $('sessionRows').replaceChildren(...sessions.map(row=>{
+   const tr=document.createElement('tr');
+   for(const value of row.split(':'))tr.insertCell().textContent=value;
+   return tr;
+  }));
+  $('lanInfo').textContent=lan.ready?'mDNS · '+lan.hostname+' · '+lan.ip+' · queries '+lan.rx+' · sent '+lan.tx:'mDNS · waiting for network';
+  lanTime=Date.now()+3000
+ }
+ $('boot').textContent='Start '+s.boot;
+ metrics($('health'),[['Status',s.phase],['CPU1 stage',s.phase==='INITIALIZE'?['OFF','INIT','ECHO','RATIO','LINES','ANALOG','ACAL','RESTORE','DCV','READY','STOP','FAULT'][s.stage]:s.phase],['FCLK0',s.phase==='READY'?'50 MHz':'—'],['ACAL samples',s.rows],['DMA phases',s.dma],['Frame errors',s.frames],['Trigger',['IDLE','WAITARM','DARM','WAITTRIG','DTRIG','MEAS','DRAIN','FAULT'][s.trigger]],['OPER',s.oper],['QUES',s.ques],['Last PL tick',s.ticks]]);
+ $('refs').textContent=(s.ownerProfile?'Owner profile · ':'U17 profile · ')+s.vref+' V · '+s.rref+' Ω · zeros '+(s.zeros?'FRONT / REAR':'not loaded');
+ const src=(await api('source')).split(',');
+ $('route').textContent='Source · 0B '+src[2]+' · 0C '+src[3]+' · no contact feedback';
+ const id=s.boot+':'+s.phase+':'+s.rows+':'+s.stage;
+ if(reportKey!==id||s.phase==='INITIALIZE'){
+  report=await api('post');reportKey=id;filter();
+  $('summary').textContent=report.split('\n').filter(l=>/^(POST |ACAL |PARTIAL |PLATFORM |STARTUP |READY |NOT_READY)/.test(l)).join('  · ');
+ }
+ if(phaseKey!==k){
+  $('phases').replaceChildren();$('phaseInfo').textContent='No completed reading';
+  if(s.n&&canMeasure(s)&&(!s.busy||s.web)){
+   const [epoch,serial,terminal,n,...rows]=(await api('phases')).split(',');
+   $('phaseInfo').textContent=(s.pair?'OCOMP · ON / OFF sums '+s.pair[0]+' / '+s.pair[1]+' · groups '+s.pair[2]+' · OFF phases · ':'')+'Epoch '+epoch+' · Trigger '+serial+' · Relay '+terminal+' · Phases '+n;
+   const [ze,zs,kind,tick,gain,code]=(await api('zero')).trim().split(',');
+   if(ze===epoch&&zs===serial&&kind!=='NA')
+    $('phaseInfo').textContent+=' · P8 ×'+gain+' '+(kind==='SCAN'?'measured':'stored')+' · 0x'+code+' · tick '+tick;
+   for(const row of rows){
+    const [hex,raw,step,settle,dt]=row.split(':'),v=parseInt(hex,16),tr=document.createElement('tr');
+    for(const text of ['P'+(v&15),'×'+({4:1,2:10,1:100}[(v>>>4)&15]),raw.toUpperCase(),step/50,settle/50000,dt/50000]){
+     const td=document.createElement('td');td.textContent=text;tr.append(td)
+    }$('phases').append(tr)
+   }
+  }phaseKey=k
+ }
+}
+async function poll(){
+ if(inFlight||pending)return;inFlight=true;
+ try{
+  const s=JSON.parse(await api('state'));if(pending)return;
+  if(!state||s.boot!==state.boot){dirty=false;message='';key=reportKey=phaseKey=calKey=''}
+  const k=[s.boot,s.phase,s.request,s.busy,s.n,s.total].join(':');
+  let rows=null;
+  if(k!==key){
+   rows=[];
+   if(s.n&&canMeasure(s)){
+    const [head,summary,...data]=(await api('live-stats')).trim().split('\n');
+    const [boot,req,total,n]=head.split(',').map(Number);
+    if(boot!==s.boot||req!==s.request||!n||data.length!==n||pending)return;
+    s.stats=JSON.parse(summary);if(s.stats?.n!==total)return;
+    rows=data.map(Number);s.value=rows.at(-1);s.total=total;s.n=n;
+   }
+   key=k
+  }
+  state=s;online=true;if(!dirty&&!$('settings').contains(document.activeElement))sync();render();
+  if(rows)series(rows,unit(s.resultMode));
+  if(location.protocol==='https:'&&Date.now()>accessTime){
+   accessTime=Date.now()+10000;
+   rights(!!JSON.parse(await api('access')).edit)
+  }
+  if(!$('details').hidden)await diagnostics(s,k);
+  if(s.acal>=5&&s.acal<7)$('metMessage').textContent='Keep connections unchanged · '+s.probes+' / '+(s.acal===5?260:612);
+  if(!$('calPage').hidden){
+   await calibration(s);metRights();
+   await showZero(s);
+   if(s.acal>=5&&s.acal<7&&!externalPending)externalPending=profile?.bank;
+   if(externalPending&&!s.busy&&profile){
+    const previous=externalPending;externalPending=0;
+    await loadMet();
+    const row=journal?.rows.find(r=>r[10]===previous&&r[11]===profile.bank);
+    $('metMessage').textContent=row&&!s.acerr?'Applied · bank #'+profile.bank+' · '+row[5]+(row[2]?' Ω':' V'):'Calibration unconfirmed. Check the bank and log.'
+   }
+  }
+  if(!$('welcome').hidden)await welcome(s);
+ }catch(e){online=false;key='';series([],'');render()}finally{inFlight=false}
+}
+async function calibrate(kind){
+ if(!state||!online||pending||state.busy)return;
+ const args=[state.boot,state.request,kind];
+ if(!confirm('Start ACAL '+['','DCV','OHM','DCV + OHM','OHM + OFF baseline'][kind]+'? Disconnect external sources. The last series will be cleared.'))return;
+ pending=true;render();
+ try{state=JSON.parse(await api('acal',args.join(',')));message=''}
+ catch(e){message=e.message}
+ finally{pending=false;render();poll()}
+}
+$('setupNext').onclick=()=>{
+ const zero=!!(state.dcgen&&state.ohmgen);
+ tab('calTab');subCal(zero);
+ if(zero&&state.zeros){
+  const kind=state.vrefStatus==='NOMINAL'?'0':'1';
+  if($('refKind').value!==kind){
+   $('refKind').value=kind;
+   $('refKind').dispatchEvent(new Event('change'));
+  }
+ }else if(zero){
+  $('zeroSide').value=state.zeroMask&1?'1':'0';
+  $('zeroShort').value='';zeroRights();
+ }
+ $(zero?(state.zeros?'refKind':'zeroSection'):'acalAll').scrollIntoView({block:'center'});
+};
+$('acalOff').onclick=()=>calibrate(4);$('acalAll').onclick=()=>calibrate(3);$('acalDC').onclick=()=>calibrate(1);$('acalOH').onclick=()=>calibrate(2);
+async function send(stop){
+ if(!state||!online||pending)return;
+ if(!stop&&[1,2].includes($('mode').selectedIndex)&&!confirm('Start resistance measurement with test current enabled?'))return;
+ const args=[state.boot,state.request];
+ if(!stop)args.push($('mode').selectedIndex,$('range').value,$('rear').selectedIndex,$('hz').value,$('plc').value,$('az').value,$('count').value,$('ocomp').value);
+ pending=true;render();
+ try{state=JSON.parse(await api(stop?'abort':$('flow').value==='1'?'continuous':'start',args.join(',')));message='';if(!stop)sync()}
+ catch(e){message=e.message}
+ finally{pending=false;render();poll()}
+}
+$('flow').onchange=()=>{
+ $('count').value=$('flow').value==='1'?Math.min(100,state?.capacity||100):1;
+ dirty=true;hint()
+};
+$('settings').onsubmit=e=>{e.preventDefault();send(false)};
+$('settings').oninput=()=>{dirty=true;hint()};$('mode').onchange=()=>{ranges();$('ocomp').value='0';hint()};
+$('sync').onclick=()=>{message='';sync();render()};$('stop').onclick=()=>send(true);
+$('filter').oninput=filter;$('group').onchange=filter;
+let net;
+let edit=location.protocol!=='https:',accessTime=0,welTime=0;
+function rights(value){
+ edit=value;metRights();
+ $('access').textContent=edit?'Operator':'Sign in';
+ $('readOnly').hidden=edit;
+ $('changeBox').hidden=$('leave').hidden=!edit;
+ $('enter').textContent=edit?'Change password':'Sign in';
+ $('pwCaption').textContent=edit?'Current password':'Password';
+ $('newPw').required=$('repeatPw').required=edit;
+ if(net){
+  $('netFields').disabled=$('discoveryFields').disabled=!edit||!net.writable||!!net.trial;
+  $('netSave').disabled=!edit||!net.writable;
+  $('netCancel').disabled=!edit;
+ }
+ render()
+}
+async function auth(logout){
+ const action=logout?'logout':edit?'password':'login';
+ if(action==='password'&&$('newPw').value!==$('repeatPw').value){$('authMsg').textContent='Passwords do not match.';return}
+ const body=logout?'':$('pw').value+(edit?'\n'+$('newPw').value:'');
+ $('authForm').reset();$('enter').disabled=$('leave').disabled=true;
+ $('authMsg').textContent='Checking…';
+ try{
+  await api(action,body);
+  rights(!logout);
+  $('authMsg').textContent=logout?'Session ended.':action==='login'?'Access granted. Select a tab.':'Password changed.';
+ }catch(e){$('authMsg').textContent=e.message}
+ finally{$('enter').disabled=$('leave').disabled=false}
+}
+$('authForm').onsubmit=e=>{e.preventDefault();auth(false)};
+$('leave').onclick=()=>auth(true);
+$('identify').onclick=async()=>{
+ try{await api('identify','1');$('idNote').textContent='D2 flashes rapidly for 10 seconds.'}
+ catch(e){$('idNote').textContent=e.message}
+};
+async function welcome(s){
+ if(Date.now()<welTime)return;
+ welTime=Date.now()+5000;
+ try{
+  const n=JSON.parse(await api('network'));
+  const [mode,ip,mask,gw]=n.status.split(' ');
+  const info=JSON.parse(await api('discovery'));
+  metrics($('wNetwork'),[['Hostname',info.ready?info.hostname:n.active],['Address mode',mode||'—'],['IPv4',ip||info.ip],['Mask',mask||'—'],['Gateway',gw||'—'],['MAC',n.mac.replaceAll(':','-')],['HiSLIP',info.hislip||'—']]);
+  const response=await fetch('/lxi/identification',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw Error('XML will be available after successful startup. See Diagnostics for details.');
+  const doc=new DOMParser().parseFromString(await response.text(),'application/xml');
+  const get=key=>doc.getElementsByTagNameNS('*',key)[0]?.textContent||'—';
+  $('wDesc').textContent=get('UserDescription');
+  const ext=[...doc.getElementsByTagNameNS('*','Function')].map(e=>e.getAttribute('FunctionName')+' '+e.getAttribute('Version'));
+  metrics($('wIdentity'),[['Manufacturer',get('Manufacturer')],['Model',get('Model')],['Serial number',get('SerialNumber')],['Firmware version',get('FirmwareRevision')],['LXI version',get('LXIVersion')],['Extensions',ext.join(', ')||'—']]);
+  $('wAddress').replaceChildren();
+  for(const entry of doc.getElementsByTagNameNS('*','InstrumentAddressString')){
+   const address=document.createElement('code');address.textContent=entry.textContent;$('wAddress').append(address)
+  }
+  $('wNote').textContent=''
+ }catch(e){$('wNote').textContent=e.message}
+}
+
+function netMode(){
+ const auto=$('netManual').value==='0';
+ for(const id of ['netIp','netMask','netGateway']){
+  $(id).disabled=auto;$(id).required=!auto&&id!=='netGateway'
+ }
+ $('netDns1').placeholder=auto?'Via DHCP':'Optional'
+}
+function netRender(n){
+ net=n;
+ $('discoveryFields').disabled=!edit||!n.writable||!!n.trial;
+ $('mdnsSwitch').value=n.discovery??1;
+ $('serviceLabel').value=n.service||'';
+ $('serviceLabel').placeholder='ADCMT 7470M '+(state?.serial||'');
+ $('serviceMsg').textContent='';
+ const [source,ip,mask,gw,d1,d2]=n.status.split(' ');
+ metrics($('netLive'),[['Mode',source||'—'],['IPv4',ip||location.hostname],['Mask',mask||'—'],['Gateway',gw||'—'],
+  ['DNS',[d1,d2].filter(v=>v&&v!=='-').join(', ')||'—'],['MAC',n.mac],['Hostname',n.active],['HiSLIP port','4880']]);
+ for(const f of ['Host','Manual','Ip','Mask','Gateway','Dns1','Dns2'])$('net'+f).value=n[f.toLowerCase()];
+ $('netFields').disabled=!edit||!n.writable||!!n.trial;
+ netMode();
+ $('netGen').textContent=n.writable?'NAND · '+n.generation:'Read only';
+ $('netSave').textContent=n.trial?'Confirm this profile':'Save for trial boot';
+ $('netSave').disabled=!edit||!n.writable;
+ $('netCancel').disabled=!edit; $('netCancel').hidden=!n.pending||!n.writable;
+ $('netMsg').textContent=!n.writable?'Profile writes unavailable.':n.trial?'Trial boot. Confirm this profile before restarting again.':n.pending?'Saved. The current profile remains active until restart.':'Confirmed profile active.';
+}
+async function netAction(action){
+ const read=action==='read';
+ if(!read&&(!net||!net.writable))return;
+ let body;
+ if(!read){
+  let fields=[action];
+  if(action==='save'){
+   const manual=$('netManual').value;
+   fields=[$('netHost').value.trim().toLowerCase(),manual,...['Ip','Mask','Gateway','Dns1','Dns2'].map((f,i)=>i<3&&manual==='0'?'-':$('net'+f).value.trim()||'-')];
+   if(!confirm('Save settings for one trial boot after restarting the controller?'))return;
+  }
+  body=[net.boot,net.generation,...fields].join(',');
+ }
+ for(const id of ['netSave','netReload','netCancel'])$(id).disabled=true;
+ $('netMsg').textContent='Please wait…';
+ try{netRender(JSON.parse(await api('network',body)))}
+ catch(e){
+  $('netMsg').textContent=e.message.includes('400')?'Check the hostname, IP address, subnet mask, gateway and DNS servers.':e.message+' Reload the profile.';
+  $('netSave').disabled=!edit||read||!net?.writable
+ }finally{$('netReload').disabled=false;$('netCancel').disabled=!edit}
+}
+$('discoveryForm').onsubmit=async e=>{
+ e.preventDefault();
+ if(!net||net.trial||!net.writable)return;
+ const label=$('serviceLabel').value.trim(),enable=$('mdnsSwitch').value;
+ if(!+enable&&!confirm('Discovery will be disabled. Access the panel by IP address. Continue?'))return;
+ $('discoveryFields').disabled=true;
+ try{
+  const result=JSON.parse(await api('discovery',[net.boot,net.generation,enable,label].join(',')));
+  net=result;
+  $('serviceLabel').value=result.service;
+  $('serviceMsg').textContent=+enable?'Saved. Registering services again.':'Discovery disabled. Access by IP address remains available.'
+ }catch(err){$('serviceMsg').textContent=err.message+' Reload the profile.'}
+ finally{$('discoveryFields').disabled=!edit}
+};
+$('netManual').onchange=netMode;
+$('netForm').onsubmit=e=>{e.preventDefault();netAction(net?.trial?'confirm':'save')};
+$('netCancel').onclick=()=>netAction('cancel');
+$('netReload').onclick=()=>netAction('read');
+const waits=[];
+for(const gain of [1,10,100]){
+ const tr=document.createElement('tr');
+ const head=document.createElement('th');head.textContent='×'+gain;tr.append(head);
+ for(const phase of ['P8','Signal']){
+  const td=document.createElement('td'),input=document.createElement('input');
+  input.placeholder='AUTO';input.inputMode='numeric';input.maxLength=6;
+  input.setAttribute('aria-label',phase+' ×'+gain+', µs');
+  input.oninput=()=>{$('azInfo').textContent='Not applied'};
+  td.append(input);tr.append(td);waits.push(input)
+ }
+ $('azRows').append(tr)
+}
+let azPending=false;
+async function azAction(action){
+ if(azPending)return;
+ const fields=waits.map(el=>el.value.trim().toUpperCase()||'AUTO');
+ if(action==='set'&&fields.some(x=>x!=='AUTO'&&(!/^\d{1,6}$/.test(x)||+x>100000))){
+  $('azInfo').textContent='Enter an integer from 0 to 100,000 or AUTO';return
+ }
+ azPending=true;
+ const controls=[...waits,$('azApply'),$('azReset'),$('azReload')];
+ for(const el of controls)el.disabled=true;
+ try{
+  const list=(await api('az',action==='read'?undefined:action==='reset'?'AUTO':fields.join(','))).trim().split(',');
+  if(list.length!==6)throw Error('Check firmware version');
+  waits.forEach((el,i)=>el.value=list[i]==='AUTO'?'':list[i]);
+  $('azInfo').textContent=action==='read'?'Read from instrument':'Applied'
+ }catch(e){$('azInfo').textContent=e.message}
+ finally{azPending=false;for(const el of controls)el.disabled=false}
+}
+$('azApply').onclick=()=>azAction('set');$('azReset').onclick=()=>azAction('reset');$('azReload').onclick=()=>azAction('read');
+function tab(id){
+ if(id==='diag')azAction('read');
+ for(const [button,page] of [['home','meter'],['diag','details'],['lan','network'],['calTab','calPage'],['about','welcome'],['access','accounts']]){
+  $(page).hidden=id!==button;$(button).classList.toggle('active',id===button)
+ }
+ welTime=0;
+ if(!savingMet&&id==='calTab'&&!$('metPage').hidden)loadMet();
+ if(id==='lan')netAction('read');else if(id==='home')draw();else poll()
+}
+for(const button of ['home','diag','lan','about','access','calTab'])$(button).onclick=()=>tab(button);
+$('wLan').onclick=()=>tab('lan');$('unlock').onclick=()=>tab('access');
+window.onresize=()=>{draw();renderMet()};ranges();rights(edit);
+if(location.pathname.startsWith('/lxi'))tab('about');
+async function refresh(){
+ if(!document.hidden)await poll();
+ setTimeout(refresh,state?.busy?150:800)
+}
+refresh();
+</script></html>

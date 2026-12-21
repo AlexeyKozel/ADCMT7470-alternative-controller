@@ -1,0 +1,45 @@
+#!/bin/sh
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+umask 077
+cmd=${SSH_ORIGINAL_COMMAND:-none}
+case "$cmd" in
+    discovery) exec /usr/bin/discovery ;;
+    pl)
+        cat /proc/cmdline /proc/consoles /proc/uptime
+        if [ -f /etc/pl-profile ]; then echo "PL=$(cat /etc/pl-profile)"; fi
+        dmesg | grep -iE "s9pl|fpga|adc7470|xilinx.dma"
+        grep -E "adc7470|40400000|xilinx.dma" /proc/interrupts || true
+        ;;
+    info)
+        cat /proc/mtd
+        cat /proc/sys/kernel/random/boot_id
+        for f in /sys/class/mtd/mtd[0-9]; do
+            echo "$f"
+            for k in name offset size erasesize writesize oobsize ecc_strength ecc_step_size corrected_bits ecc_failures bad_blocks bbt_blocks; do
+                if [ -f "$f/$k" ]; then echo "$k=$(cat "$f/$k")"; fi
+            done
+        done
+        if [ -f /etc/installer ]; then echo INSTALLER; dmesg | grep -iE "nand|ecc|micron|bad block|mtd|smc|pl35"; else cat /etc/release; fi
+        ;;
+    scan[0-7]|read[0-7]|raw[0-7]|ecc82|raw82|bootpage|dmesg|installboot|installb)
+        [ -f /etc/installer ] || exit 2
+        n=${cmd#${cmd%?}}
+        case "$cmd" in
+            scan*) exec /usr/bin/scan "/dev/mtd$n" ;;
+            raw82) exec nanddump -n -o -s 0x40000 -l 0x20000 --bb=dumpbad /dev/mtd3 ;;
+            ecc82) exec nanddump -s 0x40000 -l 0x20000 --bb=dumpbad /dev/mtd3 ;;
+            bootpage) exec nanddump -q -l 0x20000 --bb=dumpbad /dev/mtd0 ;;
+            raw*) exec nanddump -q -n -o --bb=dumpbad "/dev/mtd$n" ;;
+            read*) exec nanddump -q --bb=dumpbad "/dev/mtd$n" ;;
+            dmesg) exec dmesg ;;
+            install*) exec /etc/install "$cmd" ;;
+        esac ;;
+    late) cat /proc/uptime; cat /run/late.log ;;
+    recover-verify) [ -f /etc/verify.late ] || exit 2; exec /etc/late verify recovery ;;
+    verify|update)
+        [ ! -f /etc/installer ] || exit 2
+        if [ -f /etc/verify.late ]; then /etc/late verify </dev/null; fi
+        exec /etc/install "$cmd" ;;
+    *) exit 2 ;;
+esac

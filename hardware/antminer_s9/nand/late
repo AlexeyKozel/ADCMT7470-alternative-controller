@@ -1,0 +1,35 @@
+#!/bin/sh
+# Read only the active slot. Both digests are inside the checked kernel.
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+umask 077
+case "$1" in s9-web|verify) app=$1 ;; *) exit 2 ;; esac
+dest=/usr/bin/$app
+[ ! -x "$dest" ] || exit 0
+read -r label offset length compressed plain packed <"/etc/$app.late"
+tmp=/run/late-$app.$$
+mkdir "$tmp"
+trap 'rm -f "$tmp/data" "$tmp/app"; rmdir "$tmp"' EXIT
+hash() { sha256sum "$1" | cut -d " " -f 1; }
+if [ "${2:-}" = recovery ] && [ "$app" = verify ]; then
+    head -c $((length+1)) >"$tmp/data"
+else
+    case "$label" in s9_a) base=10485760 ;; s9_b) base=27262976 ;; *) exit 3 ;; esac
+    part=
+    for f in /sys/class/mtd/mtd[0-9]; do
+        [ "$(cat "$f/name")" = "$label" ] || continue
+        [ -z "$part" ] || exit 4
+        part=$f
+    done
+    [ -n "$part" ] && [ "$(cat "$part/offset")" = "$base" ] &&
+        [ "$(cat "$part/size")" = 16777216 ] && [ "$(cat "$part/bad_blocks")" = 0 ] || exit 5
+    before=$(cat "$part/ecc_failures")
+    nanddump -q --bb=dumpbad -s "$offset" -l "$length" "/dev/${part##*/}" >"$tmp/data"
+    [ "$(cat "$part/ecc_failures")" = "$before" ] || exit 6
+fi
+[ "$(hash "$tmp/data")" = "$compressed" ] || exit 7
+head -c "$packed" "$tmp/data" | gunzip -c >"$tmp/app"
+[ "$(hash "$tmp/app")" = "$plain" ] || exit 8
+chmod 700 "$tmp/app"
+mv "$tmp/app" "$dest"
+echo "$app $(cat /proc/uptime)" >>/run/late.log

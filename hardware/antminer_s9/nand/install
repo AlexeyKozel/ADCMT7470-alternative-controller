@@ -1,0 +1,59 @@
+#!/bin/sh
+set -eu
+set -f
+op=$1
+mkdir /run/s9-install || exit 10
+cd /run/s9-install
+trap 'rm -f package payload readback; cd /; rmdir /run/s9-install' EXIT
+head -c 14680577 >package
+header=$(/usr/bin/verify package) || { echo REJECT_SIGNATURE; exit 11; }
+set -- $header
+[ "$#" = 5 ] && [ "$1" = "7470M-s9d-@SERIAL@" ] || exit 12
+kind=$2
+gen=$3
+size=$4
+expected=$5
+[ "$size" -gt 0 ] && [ "$size" -le 14680064 ] && [ $((size%2048)) = 0 ] || exit 13
+dd if=package of=payload bs=512 skip=1 2>/dev/null
+[ "$(wc -c <payload)" -eq "$size" ] || exit 14
+hash() { sha256sum "$1" | cut -d " " -f 1; }
+wanted=$(hash payload)
+case "$op:$kind" in
+    installboot:boot) label=boot; len=8388608; [ "$size" -le "$len" ] || exit 15 ;;
+    installb:initial) label=s9_b; len=16777216 ;;
+    verify:upgrade|update:upgrade)
+        current=$(cat /etc/release)
+        [ "$gen" -eq $((current+1)) ] || exit 16
+        [ "$(cat /etc/base-id)" = "$expected" ] || exit 17
+        len=16777216
+        if [ $((gen%2)) = 0 ]; then label=s9_a; else label=s9_b; fi ;;
+    *) exit 18 ;;
+esac
+n=
+set +f
+for part in /sys/class/mtd/mtd[0-9]; do
+    [ "$(cat "$part/name")" = "$label" ] || continue
+    [ -z "$n" ] || exit 19
+    n=${part##*mtd}
+done
+set -f
+[ -n "$n" ] || exit 19
+s=/sys/class/mtd/mtd$n
+dev=/dev/mtd$n
+[ "$(cat $s/name)" = "$label" ] && [ "$(cat $s/size)" -eq "$len" ] || exit 19
+case "$label" in boot) off=0 ;; s9_a) off=10485760 ;; s9_b) off=27262976 ;; *) exit 20 ;; esac
+[ "$(cat $s/offset)" -eq "$off" ] && [ "$(cat $s/erasesize)" -eq 131072 ] || exit 20
+[ "$(cat $s/writesize)" -eq 2048 ] && [ "$(cat $s/oobsize)" -eq 64 ] || exit 21
+[ "$(cat $s/bad_blocks)" -eq 0 ] && [ "$(cat $s/bbt_blocks)" -eq 0 ] || exit 22
+fail=$(cat $s/ecc_failures)
+if [ "$kind" != upgrade ]; then
+    nanddump -q --bb=dumpbad "$dev" > readback
+    [ "$(hash readback)" = "$expected" ] && [ "$(cat $s/ecc_failures)" = "$fail" ] || exit 23
+fi
+echo "VERIFIED $label gen=$gen bytes=$size sha256=$wanted"
+[ "$op" != verify ] || exit 0
+flash_erase -q "$dev" 0 0
+nandwrite -q -p "$dev" payload
+nanddump -q --bb=dumpbad -l "$size" "$dev" >readback
+[ "$(hash readback)" = "$wanted" ] && [ "$(cat $s/ecc_failures)" = "$fail" ] || exit 24
+echo "READBACK_OK $label sha256=$wanted"

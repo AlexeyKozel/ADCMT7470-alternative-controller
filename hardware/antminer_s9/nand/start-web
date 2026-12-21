@@ -1,0 +1,8 @@
+#!/bin/sh
+# rcS already waited for CPU0 startup or its bounded fallback.
+echo "web-request $(cat /proc/uptime)" >>/run/late.log
+/etc/late s9-web || { echo "web-load-failed" >>/run/late.log; exit 1; }
+while :; do
+    /usr/bin/s9-web
+    sleep 2
+done

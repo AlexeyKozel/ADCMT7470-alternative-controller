@@ -1,0 +1,2256 @@
+{
+  "version": 1,
+  "functions": "VOLTage[:DC]/RESistance/FRESistance",
+  "commands": [
+    {
+      "group": "common",
+      "header": "*IDN",
+      "mode": "R",
+      "argument": "-",
+      "response": "id",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*OPT",
+      "mode": "R",
+      "argument": "-",
+      "response": "list",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*RST",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*CLS",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*ESE",
+      "mode": "WR",
+      "argument": "0…255",
+      "response": "int",
+      "reset": "session",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*ESR",
+      "mode": "R",
+      "argument": "-",
+      "response": "int",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*SRE",
+      "mode": "WR",
+      "argument": "0…255",
+      "response": "int",
+      "reset": "session",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*STB",
+      "mode": "R",
+      "argument": "-",
+      "response": "int",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*OPC",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*OPC",
+      "mode": "R",
+      "argument": "-",
+      "response": "1",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*WAI",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*TRG",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*TST",
+      "mode": "R",
+      "argument": "-",
+      "response": "int",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*SAV",
+      "mode": "A",
+      "argument": "1…10",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "*RCL",
+      "mode": "A",
+      "argument": "1…10",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "SYSTem:VERSion",
+      "mode": "R",
+      "argument": "-",
+      "response": "1999.0",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "SYSTem:ERRor[:NEXT]",
+      "mode": "R",
+      "argument": "-",
+      "response": "int,str",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "SYSTem:ERRor:COUNt",
+      "mode": "R",
+      "argument": "-",
+      "response": "int",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "SYSTem:DATE",
+      "mode": "WR",
+      "argument": "year,month,day",
+      "response": "int,int,int",
+      "reset": "retained",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "SYSTem:TIME",
+      "mode": "WR",
+      "argument": "hour,minute,second",
+      "response": "int,int,int",
+      "reset": "retained",
+      "profile": "B"
+    },
+    {
+      "group": "common",
+      "header": "SYSTem:BEEPer[:IMMediate]",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B*"
+    },
+    {
+      "group": "common",
+      "header": "DISPlay:ENABle",
+      "mode": "WR",
+      "argument": "bool",
+      "response": "bool",
+      "reset": "ON",
+      "profile": "B*"
+    },
+    {
+      "group": "common",
+      "header": "XDISplay:DIGits",
+      "mode": "WR",
+      "argument": "4…9",
+      "response": "int",
+      "reset": "8",
+      "profile": "X*"
+    },
+    {
+      "group": "common",
+      "header": "XCAPability:VERSion",
+      "mode": "R",
+      "argument": "-",
+      "response": "str",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "common",
+      "header": "XCAPability:HEADer",
+      "mode": "R",
+      "argument": "str",
+      "response": "bool",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "common",
+      "header": "XCAPability:CATalog",
+      "mode": "R",
+      "argument": "-",
+      "response": "list",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "common",
+      "header": "XLOCK:REQuest",
+      "mode": "R",
+      "argument": "-",
+      "response": "bool",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "common",
+      "header": "XLOCK:RELease",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "common",
+      "header": "XLOCK:STATe",
+      "mode": "R",
+      "argument": "-",
+      "response": "FREE/SELF/OTHER",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "CONFigure[:SCALar]:{F}",
+      "mode": "A",
+      "argument": "[level[,resolution]]",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "CONFigure",
+      "mode": "R",
+      "argument": "-",
+      "response": "str",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "MEASure[:SCALar]:{F}",
+      "mode": "R",
+      "argument": "[level[,resolution]]",
+      "response": "data",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "{READ/FETCh}[:SCALar]",
+      "mode": "R",
+      "argument": "-",
+      "response": "data",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "{READ/FETCh}[:SCALar]:{F}",
+      "mode": "R",
+      "argument": "[level[,resolution]]",
+      "response": "data",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]FUNCtion[:ON]",
+      "mode": "WR",
+      "argument": "str",
+      "response": "str",
+      "reset": "\"VOLT:DC\"",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]{F}:RANGe[:UPPer]",
+      "mode": "WR",
+      "argument": "range",
+      "response": "real",
+      "reset": "dependent",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]{F}:RANGe:AUTO",
+      "mode": "WR",
+      "argument": "bool",
+      "response": "bool",
+      "reset": "ON",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]{F}:RESolution",
+      "mode": "WR",
+      "argument": "resolution",
+      "response": "real",
+      "reset": "dependent",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]{F}:RESolution:DIGits",
+      "mode": "WR",
+      "argument": "digits/MIN/MAX/DEF",
+      "response": "real",
+      "reset": "aperture-dependent",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]{F}:NPLCycles",
+      "mode": "WR",
+      "argument": "PLC",
+      "response": "real",
+      "reset": "1",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]{F}:APERture",
+      "mode": "WR",
+      "argument": "time",
+      "response": "real",
+      "reset": "dependent",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]ZERO:AUTO",
+      "mode": "WR",
+      "argument": "ON/OFF/ONCE",
+      "response": "bool",
+      "reset": "ON",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]LFREquency",
+      "mode": "R",
+      "argument": "-",
+      "response": "real",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "XCAPability:PROFiles",
+      "mode": "R",
+      "argument": "function,range",
+      "response": "profiles",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "XLINE:MODE",
+      "mode": "WR",
+      "argument": "AUTO/50/60",
+      "response": "token",
+      "reset": "AUTO",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "ROUTe:TERMinals",
+      "mode": "WR",
+      "argument": "FRONt/REAR",
+      "response": "token",
+      "reset": "FRON",
+      "profile": "B"
+    },
+    {
+      "group": "measurement",
+      "header": "[SENSe:]{RESistance/FRESistance}:OCOMpensated",
+      "mode": "WR",
+      "argument": "bool",
+      "response": "bool",
+      "reset": "OFF",
+      "profile": "B*"
+    },
+    {
+      "group": "measurement",
+      "header": "XOHM:MODE",
+      "mode": "WR",
+      "argument": "AUTO/LOW/FIXed",
+      "response": "token",
+      "reset": "AUTO",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XOHM:CURRent",
+      "mode": "WR",
+      "argument": "current",
+      "response": "real",
+      "reset": "1E-6",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XOHM:CATalog",
+      "mode": "R",
+      "argument": "RESistance/FRESistance,range",
+      "response": "currents",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "XOHM:PATH",
+      "mode": "WR",
+      "argument": "AUTO/MAIN/ALTernate",
+      "response": "token",
+      "reset": "AUTO",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XOHM:ACTual",
+      "mode": "R",
+      "argument": "-",
+      "response": "real",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "XOHM:OFF",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "XOHM:INHibit",
+      "mode": "WR",
+      "argument": "bool",
+      "response": "bool",
+      "reset": "dependent",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "XOHM:RELay",
+      "mode": "R",
+      "argument": "-",
+      "response": "OPEN/CLOS/UNK",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:MODE",
+      "mode": "WR",
+      "argument": "STD/SPOT/SCAN/COMPare/RATio/PAIR/VREF/RREF",
+      "response": "token",
+      "reset": "STD",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:INPut",
+      "mode": "WR",
+      "argument": "A/B/C",
+      "response": "token",
+      "reset": "A",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:RATio:PAIR",
+      "mode": "WR",
+      "argument": "numerator,denominator",
+      "response": "token,token",
+      "reset": "B,C",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:RATio:MINimum",
+      "mode": "WR",
+      "argument": "1E-6…10 V",
+      "response": "real",
+      "reset": "1E-6",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:PAIR",
+      "mode": "WR",
+      "argument": "reference,input",
+      "response": "token,token",
+      "reset": "P9,A",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:RAW",
+      "mode": "R",
+      "argument": "start,count",
+      "response": "ADDT-pairs",
+      "reset": "-",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:CHANnels",
+      "mode": "WR",
+      "argument": "channels",
+      "response": "channels",
+      "reset": "A,B,C",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:SETTle",
+      "mode": "WR",
+      "argument": "delay",
+      "response": "real",
+      "reset": "0",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:INTerval",
+      "mode": "WR",
+      "argument": "1…65535",
+      "response": "int",
+      "reset": "1",
+      "profile": "X*"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:FIELds",
+      "mode": "R",
+      "argument": "-",
+      "response": "list",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "measurement",
+      "header": "XMEASure:DATA",
+      "mode": "R",
+      "argument": "-",
+      "response": "vector",
+      "reset": "-",
+      "profile": "X*"
+    },
+    {
+      "group": "trigger",
+      "header": "INITiate[:IMMediate][:ALL]",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "INITiate:CONTinuous",
+      "mode": "WR",
+      "argument": "bool",
+      "response": "bool",
+      "reset": "OFF",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "ABORt",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "{ARM[:SEQuence][:LAYer]/TRIGger[:SEQuence]}:SOURce",
+      "mode": "WR",
+      "argument": "IMMediate/MANual/BUS/EXTernal/LINE/TIMer",
+      "response": "token",
+      "reset": "IMM",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "{ARM[:SEQuence][:LAYer]/TRIGger[:SEQuence]}:COUNt",
+      "mode": "WR",
+      "argument": "1…65535",
+      "response": "int",
+      "reset": "1",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "{ARM[:SEQuence][:LAYer]/TRIGger[:SEQuence]}:DELay",
+      "mode": "WR",
+      "argument": "delay",
+      "response": "real",
+      "reset": "0",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "{ARM[:SEQuence][:LAYer]/TRIGger[:SEQuence]}:TIMer",
+      "mode": "WR",
+      "argument": "period",
+      "response": "real",
+      "reset": "1",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "{ARM[:SEQuence][:LAYer]/TRIGger[:SEQuence]}:SLOPe",
+      "mode": "WR",
+      "argument": "POSitive/NEGative/EITHer",
+      "response": "token",
+      "reset": "NEG",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "XTRIGger:FILTer",
+      "mode": "WR",
+      "argument": "1E-6…1E-3",
+      "response": "real",
+      "reset": "1E-6",
+      "profile": "X*"
+    },
+    {
+      "group": "trigger",
+      "header": "XTRIGger:STATe",
+      "mode": "R",
+      "argument": "-",
+      "response": "token",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "trigger",
+      "header": "XTRIGger:COUNters",
+      "mode": "R",
+      "argument": "-",
+      "response": "counters",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "trigger",
+      "header": "OUTPut:COMPlete:STATe",
+      "mode": "WR",
+      "argument": "bool",
+      "response": "bool",
+      "reset": "OFF",
+      "profile": "X*"
+    },
+    {
+      "group": "trigger",
+      "header": "OUTPut:COMPlete:MODE",
+      "mode": "WR",
+      "argument": "SGL/MULTi",
+      "response": "token",
+      "reset": "MULT",
+      "profile": "X*"
+    },
+    {
+      "group": "trigger",
+      "header": "OUTPut:COMPlete:WIDTh",
+      "mode": "WR",
+      "argument": "5E-6/100E-6",
+      "response": "real",
+      "reset": "5E-6",
+      "profile": "X*"
+    },
+    {
+      "group": "trigger",
+      "header": "STATus:PRESet",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "STATus:{OPERation/QUEStionable}:CONDition",
+      "mode": "R",
+      "argument": "-",
+      "response": "int",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "STATus:{OPERation/QUEStionable}[:EVENt]",
+      "mode": "R",
+      "argument": "-",
+      "response": "int",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "STATus:{OPERation/QUEStionable}:ENABle",
+      "mode": "WR",
+      "argument": "0…32767",
+      "response": "int",
+      "reset": "session",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "STATus:{OPERation/QUEStionable}:PTRansition",
+      "mode": "WR",
+      "argument": "0…32767",
+      "response": "int",
+      "reset": "session",
+      "profile": "B"
+    },
+    {
+      "group": "trigger",
+      "header": "STATus:{OPERation/QUEStionable}:NTRansition",
+      "mode": "WR",
+      "argument": "0…32767",
+      "response": "int",
+      "reset": "session",
+      "profile": "B"
+    },
+    {
+      "group": "data",
+      "header": "FORMat[:DATA]",
+      "mode": "WR",
+      "argument": "ASCii/REAL,64",
+      "response": "format",
+      "reset": "ASC",
+      "profile": "B"
+    },
+    {
+      "group": "data",
+      "header": "FORMat:BORDer",
+      "mode": "WR",
+      "argument": "NORMal/SWAPped",
+      "response": "token",
+      "reset": "NORM",
+      "profile": "B"
+    },
+    {
+      "group": "data",
+      "header": "TRACe:POINts",
+      "mode": "WR",
+      "argument": "1…capacity",
+      "response": "int",
+      "reset": "dependent",
+      "profile": "B"
+    },
+    {
+      "group": "data",
+      "header": "TRACe:POINts:ACTual",
+      "mode": "R",
+      "argument": "-",
+      "response": "int",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "data",
+      "header": "TRACe:CLEar",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "data",
+      "header": "TRACe:DATA",
+      "mode": "R",
+      "argument": "[start,count]",
+      "response": "data",
+      "reset": "-",
+      "profile": "B"
+    },
+    {
+      "group": "data",
+      "header": "XTRace:INFO",
+      "mode": "R",
+      "argument": "-",
+      "response": "identity",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "XTRace:META",
+      "mode": "R",
+      "argument": "start,count",
+      "response": "metadata",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "XTRace:UTC",
+      "mode": "R",
+      "argument": "start,count",
+      "response": "UTC-tags",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "XTRace:PROFile",
+      "mode": "R",
+      "argument": "-",
+      "response": "profile",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "XTRace:BASE",
+      "mode": "R",
+      "argument": "start,count",
+      "response": "data",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "XTRace:PRETrigger",
+      "mode": "WR",
+      "argument": "0…65534",
+      "response": "int",
+      "reset": "0",
+      "profile": "X*"
+    },
+    {
+      "group": "data",
+      "header": "CALCulate:NULL:STATe",
+      "mode": "WR",
+      "argument": "bool",
+      "response": "bool",
+      "reset": "OFF",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "CALCulate:NULL:OFFSet",
+      "mode": "WR",
+      "argument": "real",
+      "response": "real",
+      "reset": "0",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "CALCulate:NULL:ACQuire",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "CALCulate:LIMit:STATe",
+      "mode": "WR",
+      "argument": "bool",
+      "response": "bool",
+      "reset": "OFF",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "CALCulate:LIMit:{LOWer/UPPer}",
+      "mode": "WR",
+      "argument": "real",
+      "response": "real",
+      "reset": "0",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "CALCulate:LIMit:FAIL",
+      "mode": "R",
+      "argument": "-",
+      "response": "bool",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "data",
+      "header": "CALCulate:STATistics:ALL",
+      "mode": "R",
+      "argument": "-",
+      "response": "statistics",
+      "reset": "-",
+      "profile": "X"
+    },
+    {
+      "group": "calibration",
+      "header": "CALibration:INTernal:{ALL/DCV/OHM}",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "CALibration:EXTernal:ZERO:{FRONt/REAR}",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "CALibration:EXTernal:{DCV/OHM/XPOL}",
+      "mode": "A",
+      "argument": "reference",
+      "response": "-",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:STATe",
+      "mode": "R",
+      "argument": "-",
+      "response": "token",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:PROGress",
+      "mode": "R",
+      "argument": "-",
+      "response": "progress",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:REView",
+      "mode": "R",
+      "argument": "-",
+      "response": "candidate",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:LEAKage:STATe",
+      "mode": "WR",
+      "argument": "bool",
+      "response": "bool",
+      "reset": "OFF",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:LEAKage",
+      "mode": "R",
+      "argument": "ACTive/PENDing,7/16/54/55/56",
+      "response": "OFF-residual",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:VALue",
+      "mode": "R",
+      "argument": "ACTive/PENDing,0…33",
+      "response": "real",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:RECord",
+      "mode": "R",
+      "argument": "1…20",
+      "response": "record",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:ZERO",
+      "mode": "R",
+      "argument": "ACTive/PENDing,FRONt/REAR,function,range",
+      "response": "real",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:SUM",
+      "mode": "R",
+      "argument": "1…20,1…8",
+      "response": "accumulation",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:COMMit",
+      "mode": "A",
+      "argument": "id",
+      "response": "-",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:DISCard",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:BANK",
+      "mode": "R",
+      "argument": "-",
+      "response": "bank",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:HISTory:COUNt",
+      "mode": "R",
+      "argument": "-",
+      "response": "int",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:HISTory:DATA",
+      "mode": "R",
+      "argument": "start,count",
+      "response": "journal",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:HISTory:VALue",
+      "mode": "R",
+      "argument": "id,0…33",
+      "response": "real",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:ORIGin",
+      "mode": "R",
+      "argument": "id,INL/TRANsfer",
+      "response": "provenance",
+      "reset": "-",
+      "profile": "K"
+    },
+    {
+      "group": "calibration",
+      "header": "XCALibration:TEMPerature",
+      "mode": "R",
+      "argument": "DCV/OHM",
+      "response": "real",
+      "reset": "-",
+      "profile": "K*"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:MODE",
+      "mode": "WR",
+      "argument": "OFF/OBServe/SERVice",
+      "response": "token",
+      "reset": "OFF",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:BOOT",
+      "mode": "R",
+      "argument": "-",
+      "response": "boot",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:SESSions",
+      "mode": "R",
+      "argument": "-",
+      "response": "list",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:AZ:WAIT",
+      "mode": "WR",
+      "argument": "AUTO/six-fields",
+      "response": "settling",
+      "reset": "AUTO",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:ADC:PAIR",
+      "mode": "A",
+      "argument": "selector,count",
+      "response": "-",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:ADC:HOLD",
+      "mode": "WR",
+      "argument": "input,window,frequency,repeats",
+      "response": "series",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:ADC:DATA",
+      "mode": "R",
+      "argument": "-",
+      "response": "codes",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:POST",
+      "mode": "R",
+      "argument": "-",
+      "response": "block",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:TEST:CATalog",
+      "mode": "R",
+      "argument": "-",
+      "response": "numbers",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:TEST:RUN",
+      "mode": "A",
+      "argument": "1…83",
+      "response": "-",
+      "reset": "-",
+      "profile": "D*"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:TEST:RESult",
+      "mode": "R",
+      "argument": "1…83",
+      "response": "test",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:ROUTe:CATalog",
+      "mode": "R",
+      "argument": "-",
+      "response": "numbers",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:ROUTe:PLAN",
+      "mode": "R",
+      "argument": "id",
+      "response": "plan",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:ROUTe:RUN",
+      "mode": "A",
+      "argument": "id",
+      "response": "-",
+      "reset": "-",
+      "profile": "D*"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:LINK",
+      "mode": "R",
+      "argument": "-",
+      "response": "channel",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:SOURce",
+      "mode": "R",
+      "argument": "-",
+      "response": "source",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:DMA",
+      "mode": "R",
+      "argument": "-",
+      "response": "transfer",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:ADC",
+      "mode": "R",
+      "argument": "-",
+      "response": "ADC",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:CAPTure:MASK",
+      "mode": "WR",
+      "argument": "1…255",
+      "response": "int",
+      "reset": "255",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:CAPTure:POINts",
+      "mode": "WR",
+      "argument": "1…65535",
+      "response": "int",
+      "reset": "1024",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:CAPTure:STARt",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:CAPTure:STOP",
+      "mode": "A",
+      "argument": "-",
+      "response": "-",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:CAPTure:INFO",
+      "mode": "R",
+      "argument": "-",
+      "response": "capture",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:CAPTure:DATA",
+      "mode": "R",
+      "argument": "start,count",
+      "response": "events",
+      "reset": "-",
+      "profile": "D"
+    }
+  ],
+  "s9": {
+    "supported": [
+      "*CLS",
+      "*ESE",
+      "*ESE?",
+      "*ESR?",
+      "*IDN?",
+      "*OPC",
+      "*OPC?",
+      "*OPT?",
+      "*RST",
+      "*SRE",
+      "*SRE?",
+      "*STB?",
+      "*TRG",
+      "*WAI",
+      "ABOR",
+      "ARM:COUN",
+      "ARM:COUN?",
+      "ARM:DEL",
+      "ARM:DEL?",
+      "ARM:SOUR",
+      "ARM:SOUR?",
+      "ARM:TIM",
+      "ARM:TIM?",
+      "CALC:STAT:ALL?",
+      "CONF:FRES",
+      "CONF:RES",
+      "CONF:VOLT",
+      "CONF?",
+      "FETC:FRES?",
+      "FETC:RES?",
+      "FETC:VOLT?",
+      "FETC?",
+      "FORM",
+      "FORM:BORD",
+      "FORM:BORD?",
+      "FORM?",
+      "FRES:APER",
+      "FRES:APER?",
+      "FRES:NPLC",
+      "FRES:NPLC?",
+      "FRES:OCOM",
+      "FRES:OCOM?",
+      "FRES:RANG",
+      "FRES:RANG:AUTO",
+      "FRES:RANG:AUTO?",
+      "FRES:RANG?",
+      "FRES:RES",
+      "FRES:RES:DIG",
+      "FRES:RES:DIG?",
+      "FRES:RES?",
+      "FUNC",
+      "FUNC?",
+      "INIT",
+      "LFRE?",
+      "MEAS:FRES?",
+      "MEAS:RES?",
+      "MEAS:VOLT?",
+      "READ:FRES?",
+      "READ:RES?",
+      "READ:VOLT?",
+      "READ?",
+      "RES:APER",
+      "RES:APER?",
+      "RES:NPLC",
+      "RES:NPLC?",
+      "RES:OCOM",
+      "RES:OCOM?",
+      "RES:RANG",
+      "RES:RANG:AUTO",
+      "RES:RANG:AUTO?",
+      "RES:RANG?",
+      "RES:RES",
+      "RES:RES:DIG",
+      "RES:RES:DIG?",
+      "RES:RES?",
+      "ROUT:TERM",
+      "ROUT:TERM?",
+      "STAT:OPER:COND?",
+      "STAT:OPER:ENAB",
+      "STAT:OPER:ENAB?",
+      "STAT:OPER:NTR",
+      "STAT:OPER:NTR?",
+      "STAT:OPER:PTR",
+      "STAT:OPER:PTR?",
+      "STAT:OPER?",
+      "STAT:PRES",
+      "STAT:QUES:COND?",
+      "STAT:QUES:ENAB",
+      "STAT:QUES:ENAB?",
+      "STAT:QUES:NTR",
+      "STAT:QUES:NTR?",
+      "STAT:QUES:PTR",
+      "STAT:QUES:PTR?",
+      "STAT:QUES?",
+      "SYST:ERR:COUN?",
+      "SYST:ERR?",
+      "SYST:VERS?",
+      "TRAC:CLE",
+      "TRAC:DATA?",
+      "TRAC:POIN",
+      "TRAC:POIN:ACT?",
+      "TRAC:POIN?",
+      "TRIG:COUN",
+      "TRIG:COUN?",
+      "TRIG:DEL",
+      "TRIG:DEL?",
+      "TRIG:SOUR",
+      "TRIG:SOUR?",
+      "TRIG:TIM",
+      "TRIG:TIM?",
+      "VOLT:APER",
+      "VOLT:APER?",
+      "VOLT:NPLC",
+      "VOLT:NPLC?",
+      "VOLT:RANG",
+      "VOLT:RANG:AUTO",
+      "VOLT:RANG:AUTO?",
+      "VOLT:RANG?",
+      "VOLT:RES",
+      "VOLT:RES:DIG",
+      "VOLT:RES:DIG?",
+      "VOLT:RES?",
+      "XCAL:STAT?",
+      "XCAP:CAT?",
+      "XCAP:HEAD?",
+      "XCAP:PROF?",
+      "XCAP:VERS?",
+      "XDIAG:BOOT?",
+      "XDIAG:DMA?",
+      "XDIAG:LINK?",
+      "XDIAG:MODE?",
+      "XDIAG:POST?",
+      "XDIAG:SOUR?",
+      "XDIAG:TEST:CAT?",
+      "XDIAG:TEST:RES?",
+      "XLINE:MODE",
+      "XLINE:MODE?",
+      "XLOCK:REL",
+      "XLOCK:REQ?",
+      "XLOCK:STAT?",
+      "XTRIG:STAT?",
+      "ZERO:AUTO",
+      "ZERO:AUTO?"
+    ],
+    "rejected": [
+      "*RCL",
+      "*SAV",
+      "*TST?",
+      "SYST:DATE?",
+      "SYST:TIME?"
+    ],
+    "extra": {
+      "CONF:VREF": [
+        "CONF:VREF",
+        0
+      ],
+      "CONFIGURE:VREF": [
+        "CONF:VREF",
+        0
+      ],
+      "FETC:VREF?": [
+        "FETC:VREF?",
+        0
+      ],
+      "FETCH:VREF?": [
+        "FETC:VREF?",
+        0
+      ],
+      "FRES:OCOMP": [
+        "FRES:OCOM",
+        1
+      ],
+      "FRES:OCOMP?": [
+        "FRES:OCOM?",
+        0
+      ],
+      "FRESISTANCE:OCOMP": [
+        "FRES:OCOM",
+        1
+      ],
+      "FRESISTANCE:OCOMP?": [
+        "FRES:OCOM?",
+        0
+      ],
+      "MEAS:VREF?": [
+        "MEAS:VREF?",
+        0
+      ],
+      "MEASURE:VREF?": [
+        "MEAS:VREF?",
+        0
+      ],
+      "READ:VREF?": [
+        "READ:VREF?",
+        0
+      ],
+      "RES:OCOMP": [
+        "RES:OCOM",
+        1
+      ],
+      "RES:OCOMP?": [
+        "RES:OCOM?",
+        0
+      ],
+      "RESISTANCE:OCOMP": [
+        "RES:OCOM",
+        1
+      ],
+      "RESISTANCE:OCOMP?": [
+        "RES:OCOM?",
+        0
+      ],
+      "SENS:FRES:OCOMP": [
+        "FRES:OCOM",
+        1
+      ],
+      "SENS:FRES:OCOMP?": [
+        "FRES:OCOM?",
+        0
+      ],
+      "SENS:FRESISTANCE:OCOMP": [
+        "FRES:OCOM",
+        1
+      ],
+      "SENS:FRESISTANCE:OCOMP?": [
+        "FRES:OCOM?",
+        0
+      ],
+      "SENS:RES:OCOMP": [
+        "RES:OCOM",
+        1
+      ],
+      "SENS:RES:OCOMP?": [
+        "RES:OCOM?",
+        0
+      ],
+      "SENS:RESISTANCE:OCOMP": [
+        "RES:OCOM",
+        1
+      ],
+      "SENS:RESISTANCE:OCOMP?": [
+        "RES:OCOM?",
+        0
+      ],
+      "SENSE:FRES:OCOMP": [
+        "FRES:OCOM",
+        1
+      ],
+      "SENSE:FRES:OCOMP?": [
+        "FRES:OCOM?",
+        0
+      ],
+      "SENSE:FRESISTANCE:OCOMP": [
+        "FRES:OCOM",
+        1
+      ],
+      "SENSE:FRESISTANCE:OCOMP?": [
+        "FRES:OCOM?",
+        0
+      ],
+      "SENSE:RES:OCOMP": [
+        "RES:OCOM",
+        1
+      ],
+      "SENSE:RES:OCOMP?": [
+        "RES:OCOM?",
+        0
+      ],
+      "SENSE:RESISTANCE:OCOMP": [
+        "RES:OCOM",
+        1
+      ],
+      "SENSE:RESISTANCE:OCOMP?": [
+        "RES:OCOM?",
+        0
+      ],
+      "VREF:APER": [
+        "VOLT:APER",
+        1
+      ],
+      "VREF:APER?": [
+        "VOLT:APER?",
+        0
+      ],
+      "VREF:NPLC": [
+        "VOLT:NPLC",
+        1
+      ],
+      "VREF:NPLC?": [
+        "VOLT:NPLC?",
+        0
+      ],
+      "XDIAG:ADC:SER": [
+        "XDIAG:ADC:SER",
+        1
+      ],
+      "XDIAG:ADC:SERIES": [
+        "XDIAG:ADC:SER",
+        1
+      ],
+      "XDIAG:AZ:RET": [
+        "XDIAG:AZ:RET",
+        1
+      ],
+      "XDIAG:AZ:RET?": [
+        "XDIAG:AZ:RET?",
+        0
+      ],
+      "XDIAG:AZ:RETURN": [
+        "XDIAG:AZ:RET",
+        1
+      ],
+      "XDIAG:AZ:RETURN?": [
+        "XDIAG:AZ:RET?",
+        0
+      ],
+      "XDIAG:AZ:TIM?": [
+        "XDIAG:AZ:TIM?",
+        0
+      ],
+      "XDIAG:FAULT?": [
+        "XDIAG:FAULT?",
+        0
+      ],
+      "XDIAG:OHM:C7": [
+        "XDIAG:OHM:C7",
+        0
+      ],
+      "XDIAG:OHM:C7?": [
+        "XDIAG:OHM:C7?",
+        1
+      ],
+      "XDIAG:OHM:C7HIST": [
+        "XDIAG:OHM:C7HIST",
+        1
+      ],
+      "XDIAG:OHM:C7HIST?": [
+        "XDIAG:OHM:C7HIST?",
+        1
+      ],
+      "XDIAG:OHM:C7LONG": [
+        "XDIAG:OHM:C7LONG",
+        0
+      ],
+      "XDIAG:OHM:C7LONG?": [
+        "XDIAG:OHM:C7LONG?",
+        1
+      ],
+      "XDIAG:OHM:HYBRID": [
+        "XDIAG:OHM:HYBRID",
+        0
+      ],
+      "XDIAG:OHM:HYBRID?": [
+        "XDIAG:OHM:HYBRID?",
+        1
+      ],
+      "XDIAG:PHAS?": [
+        "XDIAG:PHAS?",
+        0
+      ],
+      "XDIAG:PHASES?": [
+        "XDIAG:PHAS?",
+        0
+      ],
+      "XDIAG:RECOVER": [
+        "XDIAG:RECOVER",
+        1
+      ],
+      "XDIAG:RELAY?": [
+        "XDIAG:RELAY?",
+        0
+      ],
+      "XDIAG:SESSION?": [
+        "XDIAG:SESS?",
+        0
+      ],
+      "XDIAG:SETT?": [
+        "XDIAG:SETT?",
+        0
+      ],
+      "XDIAG:SETTINGS?": [
+        "XDIAG:SETT?",
+        0
+      ],
+      "XDIAG:WORKER?": [
+        "XDIAG:WORKER?",
+        0
+      ],
+      "XDIAG:ZCAL": [
+        "XDIAG:ZCAL",
+        1
+      ],
+      "XDIAG:ZCAL?": [
+        "XDIAG:ZCAL?",
+        1
+      ],
+      "XDIAG:ZERO?": [
+        "XDIAG:ZERO?",
+        0
+      ],
+      "XDIAGNOSTIC:ADC:SER": [
+        "XDIAG:ADC:SER",
+        1
+      ],
+      "XDIAGNOSTIC:ADC:SERIES": [
+        "XDIAG:ADC:SER",
+        1
+      ],
+      "XDIAGNOSTIC:AZ:RET": [
+        "XDIAG:AZ:RET",
+        1
+      ],
+      "XDIAGNOSTIC:AZ:RET?": [
+        "XDIAG:AZ:RET?",
+        0
+      ],
+      "XDIAGNOSTIC:AZ:RETURN": [
+        "XDIAG:AZ:RET",
+        1
+      ],
+      "XDIAGNOSTIC:AZ:RETURN?": [
+        "XDIAG:AZ:RET?",
+        0
+      ],
+      "XDIAGNOSTIC:AZ:TIM?": [
+        "XDIAG:AZ:TIM?",
+        0
+      ],
+      "XDIAGNOSTIC:FAULT?": [
+        "XDIAG:FAULT?",
+        0
+      ],
+      "XDIAGNOSTIC:OHM:C7": [
+        "XDIAG:OHM:C7",
+        0
+      ],
+      "XDIAGNOSTIC:OHM:C7?": [
+        "XDIAG:OHM:C7?",
+        1
+      ],
+      "XDIAGNOSTIC:OHM:C7HIST": [
+        "XDIAG:OHM:C7HIST",
+        1
+      ],
+      "XDIAGNOSTIC:OHM:C7HIST?": [
+        "XDIAG:OHM:C7HIST?",
+        1
+      ],
+      "XDIAGNOSTIC:OHM:C7LONG": [
+        "XDIAG:OHM:C7LONG",
+        0
+      ],
+      "XDIAGNOSTIC:OHM:C7LONG?": [
+        "XDIAG:OHM:C7LONG?",
+        1
+      ],
+      "XDIAGNOSTIC:OHM:HYBRID": [
+        "XDIAG:OHM:HYBRID",
+        0
+      ],
+      "XDIAGNOSTIC:OHM:HYBRID?": [
+        "XDIAG:OHM:HYBRID?",
+        1
+      ],
+      "XDIAGNOSTIC:PHAS?": [
+        "XDIAG:PHAS?",
+        0
+      ],
+      "XDIAGNOSTIC:PHASES?": [
+        "XDIAG:PHAS?",
+        0
+      ],
+      "XDIAGNOSTIC:RECOVER": [
+        "XDIAG:RECOVER",
+        1
+      ],
+      "XDIAGNOSTIC:RELAY?": [
+        "XDIAG:RELAY?",
+        0
+      ],
+      "XDIAGNOSTIC:SESSION?": [
+        "XDIAG:SESS?",
+        0
+      ],
+      "XDIAGNOSTIC:SETT?": [
+        "XDIAG:SETT?",
+        0
+      ],
+      "XDIAGNOSTIC:SETTINGS?": [
+        "XDIAG:SETT?",
+        0
+      ],
+      "XDIAGNOSTIC:WORKER?": [
+        "XDIAG:WORKER?",
+        0
+      ],
+      "XDIAGNOSTIC:ZCAL": [
+        "XDIAG:ZCAL",
+        1
+      ],
+      "XDIAGNOSTIC:ZCAL?": [
+        "XDIAG:ZCAL?",
+        1
+      ],
+      "XDIAGNOSTIC:ZERO?": [
+        "XDIAG:ZERO?",
+        0
+      ]
+    },
+    "bindings": {
+      "XDIAG:ADC:DATA?": [
+        "XDIAG:ADC:DATA?",
+        0
+      ],
+      "XDIAG:ADC:HOLD": [
+        "XDIAG:ADC:HOLD",
+        1
+      ],
+      "XDIAG:ADC:HOLD?": [
+        "XDIAG:ADC:HOLD?",
+        0
+      ],
+      "XDIAG:ADC:PAIR": [
+        "XDIAG:ADC:PAIR",
+        1
+      ],
+      "XDIAG:AZ:WAIT": [
+        "XDIAG:AZ:WAIT",
+        1
+      ],
+      "XDIAG:AZ:WAIT?": [
+        "XDIAG:AZ:WAIT?",
+        0
+      ],
+      "XDIAG:SESS?": [
+        "XDIAG:SESS?",
+        0
+      ],
+      "XDIAG:SESSIONS?": [
+        "XDIAG:SESS?",
+        0
+      ],
+      "XDIAGNOSTIC:ADC:DATA?": [
+        "XDIAG:ADC:DATA?",
+        0
+      ],
+      "XDIAGNOSTIC:ADC:HOLD": [
+        "XDIAG:ADC:HOLD",
+        1
+      ],
+      "XDIAGNOSTIC:ADC:HOLD?": [
+        "XDIAG:ADC:HOLD?",
+        0
+      ],
+      "XDIAGNOSTIC:ADC:PAIR": [
+        "XDIAG:ADC:PAIR",
+        1
+      ],
+      "XDIAGNOSTIC:AZ:WAIT": [
+        "XDIAG:AZ:WAIT",
+        1
+      ],
+      "XDIAGNOSTIC:AZ:WAIT?": [
+        "XDIAG:AZ:WAIT?",
+        0
+      ],
+      "XDIAGNOSTIC:SESS?": [
+        "XDIAG:SESS?",
+        0
+      ],
+      "XDIAGNOSTIC:SESSIONS?": [
+        "XDIAG:SESS?",
+        0
+      ]
+    }
+  },
+  "examples": [
+    {
+      "target": "model",
+      "lines": [
+        "CONF:VOLT:DC DEF",
+        "VOLT:RES:DIG 8.5",
+        "READ?",
+        "VOLT:RANG?;RES?;RES:DIG?",
+        "RES:RES:DIG 7.5",
+        "FRES:RES:DIG 8.5"
+      ]
+    },
+    {
+      "target": "model",
+      "lines": [
+        "*IDN?",
+        "SYST:VERS?;:XCAP:VERS?;:XCAP:HEAD? \"FETC?\"",
+        "MEAS:VOLT? 10;:FETC?",
+        "VOLT:NPLC 10;NPLC?;APER?"
+      ]
+    },
+    {
+      "target": "model",
+      "lines": [
+        "CONF:FRES 10000",
+        "ROUT:TERM REAR",
+        "ARM:COUN 2;SOUR BUS",
+        "TRIG:COUN 3;SOUR IMM",
+        "*CLS;*ESE 1;*SRE 32",
+        "INIT;*TRG",
+        "XTRIG:STAT?",
+        "*TRG;*OPC",
+        "*ESR?",
+        "FETC?",
+        "XTR:META? 1,6"
+      ]
+    },
+    {
+      "target": "contract",
+      "lines": [
+        "XLOCK:REQ?",
+        "XDIAG:AZ:WAIT?",
+        "XDIAG:ADC:PAIR 900,8;*OPC?",
+        "XDIAG:ADC:DATA?"
+      ]
+    },
+    {
+      "target": "s9",
+      "lines": [
+        "XLOCK:REQ?",
+        "XDIAG:OHM:C7HIST 60,10;*OPC?",
+        "SYST:ERR:COUN?",
+        "XDIAG:RELAY?",
+        "XDIAG:OHM:C7HIST? 0",
+        "XDIAG:OHM:C7HIST? 16",
+        "XDIAG:OHM:C7HIST? 7,1",
+        "XLOCK:REL;*OPC?"
+      ]
+    },
+    {
+      "target": "s9",
+      "lines": [
+        "XLOCK:REQ?",
+        "XDIAG:OHM:C7LONG;*OPC?",
+        "SYST:ERR:COUN?",
+        "XDIAG:RELAY?",
+        "XDIAG:OHM:C7LONG? 0",
+        "XDIAG:OHM:C7LONG? 7,1",
+        "XDIAG:OHM:C7LONG? 7,2",
+        "XDIAG:OHM:C7LONG? 7,3",
+        "XDIAG:OHM:C7LONG? 7,4",
+        "XDIAG:OHM:C7LONG? 7,5",
+        "XLOCK:REL;*OPC?"
+      ]
+    },
+    {
+      "target": "s9",
+      "lines": [
+        "XLOCK:REQ?",
+        "XDIAG:OHM:C7;*OPC?",
+        "SYST:ERR:COUN?",
+        "XDIAG:RELAY?",
+        "XDIAG:OHM:C7? 0",
+        "XDIAG:OHM:C7? 7",
+        "XLOCK:REL;*OPC?"
+      ]
+    },
+    {
+      "target": "s9",
+      "lines": [
+        "XLOCK:REQ?",
+        "XDIAG:OHM:HYBRID;*OPC?",
+        "SYST:ERR:COUN?",
+        "XDIAG:RELAY?",
+        "XDIAG:OHM:HYBRID? 0",
+        "XDIAG:OHM:HYBRID? 60",
+        "XDIAG:OHM:HYBRID? 59",
+        "XLOCK:REL;*OPC?"
+      ]
+    },
+    {
+      "target": "contract",
+      "lines": [
+        "XDIAG:ADC:HOLD P8,1MS,50,16;*OPC?",
+        "XDIAG:ADC:HOLD?",
+        "XDIAG:ADC:DATA?"
+      ]
+    },
+    {
+      "target": "contract",
+      "lines": [
+        "XDIAG:ADC:HOLD P8,1MS,50,96,10,100,0;*OPC?",
+        "XDIAG:ADC:HOLD?",
+        "XDIAG:ADC:DATA?"
+      ]
+    },
+    {
+      "target": "model",
+      "lines": [
+        "XLOCK:REQ?",
+        "XOHM:OFF",
+        "XOHM:REL?",
+        "CONF:VOLT 10",
+        "XMEAS:MODE COMP",
+        "XMEAS:FIEL?",
+        "XDIAG:MODE OBS",
+        "XDIAG:CAPT:STAR",
+        "READ?",
+        "XDIAG:CAPT:STOP",
+        "XMEAS:DATA?",
+        "XDIAG:CAPT:INFO?",
+        "XDIAG:MODE OFF",
+        "XLOCK:REL"
+      ]
+    },
+    {
+      "target": "contract",
+      "lines": [
+        "XLOCK:REQ?",
+        "CAL:INT:DCV",
+        "*OPC?",
+        "XCAL:STAT?",
+        "XCAL:REV?",
+        "XCAL:REC? 1",
+        "XCAL:SUM? 1,1",
+        "XCAL:VAL? PEND,2",
+        "XCAL:DISC",
+        "XCAL:BANK?",
+        "XLOCK:REL"
+      ]
+    }
+  ],
+  "model": {
+    "supported": [
+      "*CLS",
+      "*ESE",
+      "*ESE?",
+      "*ESR?",
+      "*IDN?",
+      "*OPC",
+      "*OPC?",
+      "*OPT?",
+      "*RST",
+      "*SRE",
+      "*SRE?",
+      "*STB?",
+      "*TRG",
+      "*WAI",
+      "ABOR",
+      "ARM:COUN",
+      "ARM:COUN?",
+      "ARM:DEL",
+      "ARM:DEL?",
+      "ARM:SOUR",
+      "ARM:SOUR?",
+      "ARM:TIM",
+      "ARM:TIM?",
+      "CAL:INT:ALL",
+      "CAL:INT:DCV",
+      "CAL:INT:OHM",
+      "CALC:NULL:ACQ",
+      "CALC:NULL:OFFS",
+      "CALC:NULL:OFFS?",
+      "CALC:NULL:STAT",
+      "CALC:NULL:STAT?",
+      "CALC:STAT:ALL?",
+      "CONF:FRES",
+      "CONF:RES",
+      "CONF:VOLT",
+      "CONF?",
+      "FETC:FRES?",
+      "FETC:RES?",
+      "FETC:VOLT?",
+      "FETC?",
+      "FORM",
+      "FORM:BORD",
+      "FORM:BORD?",
+      "FORM?",
+      "FRES:APER",
+      "FRES:APER?",
+      "FRES:NPLC",
+      "FRES:NPLC?",
+      "FRES:OCOM",
+      "FRES:OCOM?",
+      "FRES:RANG",
+      "FRES:RANG:AUTO",
+      "FRES:RANG:AUTO?",
+      "FRES:RANG?",
+      "FRES:RES",
+      "FRES:RES:DIG",
+      "FRES:RES:DIG?",
+      "FRES:RES?",
+      "FUNC",
+      "FUNC?",
+      "INIT",
+      "LFRE?",
+      "MEAS:FRES?",
+      "MEAS:RES?",
+      "MEAS:VOLT?",
+      "READ:FRES?",
+      "READ:RES?",
+      "READ:VOLT?",
+      "READ?",
+      "RES:APER",
+      "RES:APER?",
+      "RES:NPLC",
+      "RES:NPLC?",
+      "RES:OCOM",
+      "RES:OCOM?",
+      "RES:RANG",
+      "RES:RANG:AUTO",
+      "RES:RANG:AUTO?",
+      "RES:RANG?",
+      "RES:RES",
+      "RES:RES:DIG",
+      "RES:RES:DIG?",
+      "RES:RES?",
+      "ROUT:TERM",
+      "ROUT:TERM?",
+      "SYST:DATE",
+      "SYST:DATE?",
+      "SYST:ERR:COUN?",
+      "SYST:ERR?",
+      "SYST:TIME",
+      "SYST:TIME?",
+      "SYST:VERS?",
+      "TRAC:CLE",
+      "TRAC:DATA?",
+      "TRAC:POIN",
+      "TRAC:POIN:ACT?",
+      "TRAC:POIN?",
+      "TRIG:COUN",
+      "TRIG:COUN?",
+      "TRIG:DEL",
+      "TRIG:DEL?",
+      "TRIG:SOUR",
+      "TRIG:SOUR?",
+      "TRIG:TIM",
+      "TRIG:TIM?",
+      "VOLT:APER",
+      "VOLT:APER?",
+      "VOLT:NPLC",
+      "VOLT:NPLC?",
+      "VOLT:RANG",
+      "VOLT:RANG:AUTO",
+      "VOLT:RANG:AUTO?",
+      "VOLT:RANG?",
+      "VOLT:RES",
+      "VOLT:RES:DIG",
+      "VOLT:RES:DIG?",
+      "VOLT:RES?",
+      "XCAL:DISC",
+      "XCAL:LEAK:STAT",
+      "XCAL:LEAK:STAT?",
+      "XCAL:LEAK?",
+      "XCAL:REV?",
+      "XCAL:STAT?",
+      "XCAP:CAT?",
+      "XCAP:HEAD?",
+      "XCAP:PROF?",
+      "XCAP:VERS?",
+      "XDIAG:ADC?",
+      "XDIAG:CAPT:DATA?",
+      "XDIAG:CAPT:INFO?",
+      "XDIAG:CAPT:MASK",
+      "XDIAG:CAPT:MASK?",
+      "XDIAG:CAPT:POIN",
+      "XDIAG:CAPT:POIN?",
+      "XDIAG:CAPT:STAR",
+      "XDIAG:CAPT:STOP",
+      "XDIAG:MODE",
+      "XDIAG:MODE?",
+      "XLINE:MODE",
+      "XLINE:MODE?",
+      "XLOCK:REL",
+      "XLOCK:REQ?",
+      "XLOCK:STAT?",
+      "XMEAS:CHAN",
+      "XMEAS:CHAN?",
+      "XMEAS:DATA?",
+      "XMEAS:FIEL?",
+      "XMEAS:INP",
+      "XMEAS:INP?",
+      "XMEAS:INT",
+      "XMEAS:INT?",
+      "XMEAS:MODE",
+      "XMEAS:MODE?",
+      "XMEAS:PAIR",
+      "XMEAS:PAIR?",
+      "XMEAS:RAT:MIN",
+      "XMEAS:RAT:MIN?",
+      "XMEAS:RAT:PAIR",
+      "XMEAS:RAT:PAIR?",
+      "XMEAS:RAW?",
+      "XMEAS:SETT",
+      "XMEAS:SETT?",
+      "XOHM:INH",
+      "XOHM:INH?",
+      "XOHM:OFF",
+      "XOHM:REL?",
+      "XTR:BASE?",
+      "XTR:INFO?",
+      "XTR:META?",
+      "XTR:PROF?",
+      "XTR:UTC?",
+      "XTRIG:COUN?",
+      "XTRIG:STAT?",
+      "ZERO:AUTO",
+      "ZERO:AUTO?"
+    ]
+  }
+}

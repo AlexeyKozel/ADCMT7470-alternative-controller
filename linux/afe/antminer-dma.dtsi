@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-2.0-only
+&amba {
+    results: dma@40400000 {
+        compatible = "xlnx,axi-dma-1.00.a";
+        reg = <0x40400000 0x10000>;
+        #dma-cells = <1>;
+        xlnx,addrwidth = <32>;
+        xlnx,sg-length-width = <16>;
+        clocks = <&clkc 15>, <&clkc 15>;
+        clock-names = "s_axi_lite_aclk", "m_axi_s2mm_aclk";
+        status = "disabled";
+        dma-channel {
+            compatible = "xlnx,axi-dma-s2mm-channel";
+            interrupt-parent = <&intc>;
+            interrupts = <0 30 4>;
+            xlnx,datawidth = <64>;
+            dma-channels = <1>;
+        };
+    };
+};
+&afe7470 {
+    dmas = <&results 1>;
+    dma-names = "results";
+};

@@ -1,0 +1,24 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin
+if [ ! -f /sys/firmware/devicetree/base/chosen/adcmt,start ]; then
+    echo "S9D_LINUX_ONLY no AFE or DMA, service stopped"
+    exit 0
+fi
+# Allow time for deferred DMA probe. Missing GP0 still starts diagnostics.
+for n in 1 2 3 4 5; do
+    [ -c /dev/adc7470-afe ] && break
+    sleep 1
+done
+if [ -c /dev/adc7470-afe ]; then
+    echo "S9D_GP0 ready"
+else
+    echo "S9D_GP0 missing, starting LAN diagnostics"
+fi
+for irq in $(awk '/GIC[^ ]* +(61|62) / {gsub(":","",$1); print $1}' /proc/interrupts); do
+    f=/proc/irq/$irq/smp_affinity_list
+    if [ -w "$f" ]; then
+        echo 1 > "$f" && echo "S9D_IRQ irq=$irq cpu=$(cat "$f")"
+    fi
+done
+grep -E "adc7470|40400000|xilinx.dma" /proc/interrupts
+exec /usr/bin/s9-post --serve /etc/references.s9p @SERIAL@ @HZ@

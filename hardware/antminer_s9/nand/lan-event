@@ -1,0 +1,20 @@
+#!/bin/sh
+# Only publish offers. /etc/network owns eth0 and the resolver.
+set -f
+[ "$interface" = eth0 ] || exit 1
+case "$1" in
+    init) exit 0 ;;
+    config) target=auto; row="AUTOIP $ip 255.255.0.0 - - -" ;;
+    deconfig) target=$LAN_CLIENT; row=WAIT ;;
+    leasefail) target=dhcp; row=FALLBACK ;;
+    bound|renew)
+        [ -n "$ip" ] && [ -n "$subnet" ] || exit 1
+        set -- $router
+        gw=${1:--}
+        set -- $dns
+        target=dhcp
+        row="DHCP $ip $subnet $gw ${1:--} ${2:--}" ;;
+    *) exit 0 ;;
+esac
+case "$target" in dhcp|auto) ;; *) exit 1 ;; esac
+echo "$row" >"/run/$target.$$" && mv "/run/$target.$$" "/run/$target.offer"

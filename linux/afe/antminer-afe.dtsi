@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* Only for the single, DIRECT IRQ_F2P[0] fixture in rtl/afe_ps.tcl.
+ * Enable only after PL configuration and GP0 clock/reset are guaranteed. */
+&amba {
+    afe7470: afe@43c00000 {
+        compatible = "adcmt,7470-afe-gp0-v1";
+        reg = <0x43c00000 0x1000>;
+        interrupt-parent = <&intc>;
+        interrupts = <0 29 4>;
+        /* SLCR 0x240 bit 0, reset controller starts at 0x200. S9 only. */
+        resets = <&rstc 512>;
+        status = "disabled";
+    };
+};

@@ -1,0 +1,153 @@
+# SCPI examples
+
+See the [command reference](scpi-commands.en.md). These are independent parser fixtures, including commands that can change instrument state. Do not execute as a script. Check connections and the applicable function before issuing commands.
+
+## 1. model parser
+
+```scpi
+CONF:VOLT:DC DEF
+VOLT:RES:DIG 8.5
+READ?
+VOLT:RANG?;RES?;RES:DIG?
+RES:RES:DIG 7.5
+FRES:RES:DIG 8.5
+```
+
+## 2. model parser
+
+```scpi
+*IDN?
+SYST:VERS?;:XCAP:VERS?;:XCAP:HEAD? "FETC?"
+MEAS:VOLT? 10;:FETC?
+VOLT:NPLC 10;NPLC?;APER?
+```
+
+## 3. model parser
+
+```scpi
+CONF:FRES 10000
+ROUT:TERM REAR
+ARM:COUN 2;SOUR BUS
+TRIG:COUN 3;SOUR IMM
+*CLS;*ESE 1;*SRE 32
+INIT;*TRG
+XTRIG:STAT?
+*TRG;*OPC
+*ESR?
+FETC?
+XTR:META? 1,6
+```
+
+## 4. contract parser
+
+```scpi
+XLOCK:REQ?
+XDIAG:AZ:WAIT?
+XDIAG:ADC:PAIR 900,8;*OPC?
+XDIAG:ADC:DATA?
+```
+
+## 5. s9 parser
+
+```scpi-s9
+XLOCK:REQ?
+XDIAG:OHM:C7HIST 60,10;*OPC?
+SYST:ERR:COUN?
+XDIAG:RELAY?
+XDIAG:OHM:C7HIST? 0
+XDIAG:OHM:C7HIST? 16
+XDIAG:OHM:C7HIST? 7,1
+XLOCK:REL;*OPC?
+```
+
+## 6. s9 parser
+
+```scpi-s9
+XLOCK:REQ?
+XDIAG:OHM:C7LONG;*OPC?
+SYST:ERR:COUN?
+XDIAG:RELAY?
+XDIAG:OHM:C7LONG? 0
+XDIAG:OHM:C7LONG? 7,1
+XDIAG:OHM:C7LONG? 7,2
+XDIAG:OHM:C7LONG? 7,3
+XDIAG:OHM:C7LONG? 7,4
+XDIAG:OHM:C7LONG? 7,5
+XLOCK:REL;*OPC?
+```
+
+## 7. s9 parser
+
+```scpi-s9
+XLOCK:REQ?
+XDIAG:OHM:C7;*OPC?
+SYST:ERR:COUN?
+XDIAG:RELAY?
+XDIAG:OHM:C7? 0
+XDIAG:OHM:C7? 7
+XLOCK:REL;*OPC?
+```
+
+## 8. s9 parser
+
+```scpi-s9
+XLOCK:REQ?
+XDIAG:OHM:HYBRID;*OPC?
+SYST:ERR:COUN?
+XDIAG:RELAY?
+XDIAG:OHM:HYBRID? 0
+XDIAG:OHM:HYBRID? 60
+XDIAG:OHM:HYBRID? 59
+XLOCK:REL;*OPC?
+```
+
+## 9. contract parser
+
+```scpi
+XDIAG:ADC:HOLD P8,1MS,50,16;*OPC?
+XDIAG:ADC:HOLD?
+XDIAG:ADC:DATA?
+```
+
+## 10. contract parser
+
+```scpi
+XDIAG:ADC:HOLD P8,1MS,50,96,10,100,0;*OPC?
+XDIAG:ADC:HOLD?
+XDIAG:ADC:DATA?
+```
+
+## 11. model parser
+
+```scpi
+XLOCK:REQ?
+XOHM:OFF
+XOHM:REL?
+CONF:VOLT 10
+XMEAS:MODE COMP
+XMEAS:FIEL?
+XDIAG:MODE OBS
+XDIAG:CAPT:STAR
+READ?
+XDIAG:CAPT:STOP
+XMEAS:DATA?
+XDIAG:CAPT:INFO?
+XDIAG:MODE OFF
+XLOCK:REL
+```
+
+## 12. contract parser
+
+```scpi
+XLOCK:REQ?
+CAL:INT:DCV
+*OPC?
+XCAL:STAT?
+XCAL:REV?
+XCAL:REC? 1
+XCAL:SUM? 1,1
+XCAL:VAL? PEND,2
+XCAL:DISC
+XCAL:BANK?
+XLOCK:REL
+```

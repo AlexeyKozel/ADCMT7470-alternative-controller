@@ -1,0 +1,12 @@
+/build/
+/local/
+/private/
+__pycache__/
+*.pyc
+*.key
+*.pem
+*.s9p
+web-password.txt
+web.verifier
+references.json
+slot.bin

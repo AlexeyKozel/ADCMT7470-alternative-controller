@@ -1,0 +1,14 @@
+#!/bin/sh
+[ "$interface" = eth0 ] || exit 1
+case "$1" in
+    deconfig) ifconfig eth0 0.0.0.0 up ;;
+    bound|renew)
+        [ -n "$ip" ] && [ -n "$subnet" ] || exit 1
+        ifconfig eth0 "$ip" netmask "$subnet" up || exit 1
+        ip route del default dev eth0 2>/dev/null || :
+        for gw in $router; do
+            ip route add default via "$gw" dev eth0 && break
+        done
+        echo "S9D_IP $ip mask=$subnet SCPI=TCPIP0::${ip}::5025::SOCKET" >/dev/console
+        ;;
+esac

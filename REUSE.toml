@@ -1,0 +1,232 @@
+version = 1
+
+[[annotations]]
+path = [
+  "docs/observations.md"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ADCMT7470_new contributors"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = [
+  "docs/antminer-afe-pl.md",
+  "hardware/antminer-signals-j6.csv",
+  "hardware/antminer_s9/afe_async.xdc",
+  "hardware/antminer_s9/afe_outputs.v",
+  "hardware/antminer_s9/afe_pins.xdc",
+  "hardware/antminer_s9/afe_pins_j6.xdc",
+  "hardware/antminer_s9/afe_reports.tcl",
+  "hardware/antminer_s9/boot_ram.tcl",
+  "hardware/antminer_s9/build.tcl",
+  "hardware/antminer_s9/guard.xdc",
+  "hardware/antminer_s9/ps7.tcl",
+  "hardware/antminer_s9/reports.tcl",
+  "hardware/antminer_s9/tb_s9_gp0.svh",
+  "rtl/afe_dma.tcl",
+  "rtl/afe_dma_reports.tcl",
+  "rtl/afe_link/afe_cmdt_tx.v",
+  "rtl/afe_link/afe_dm_rx.v",
+  "rtl/afe_link/afe_link.v",
+  "rtl/afe_link/afe_link_core.v",
+  "rtl/afe_link/afe_seq.v",
+  "rtl/afe_link/bram_fifo.v",
+  "rtl/afe_link/event_flags.v",
+  "rtl/afe_link/result_banks.v",
+  "rtl/afe_link/sync_fifo.v",
+  "rtl/afe_link/trigger_log.v",
+  "rtl/afe_link/trigger_port.v",
+  "rtl/gpib/ah_paths.tcl",
+  "rtl/gpib/axil_slave.v",
+  "rtl/gpib/filter_paths.tcl",
+  "rtl/gpib/gp0_fabric.svh",
+  "rtl/gpib/gpib_axi.v",
+  "rtl/gpib/gpib_fixture.v",
+  "rtl/gpib/integrate.tcl",
+  "rtl/gpib/ooc.tcl",
+  "rtl/gpib/paths.tcl",
+  "rtl/gpib/release_region.tcl",
+  "rtl/gpib/t1_distribution.tcl",
+  "rtl/gpib/t1_paths.tcl",
+  "rtl/gpib/t1_route.tcl",
+  "rtl/gpib/tb_gpib_ah.sv",
+  "rtl/gpib/tb_gpib_audit.sv",
+  "rtl/gpib/tb_gpib_axi.sv",
+  "rtl/gpib/tb_gpib_filters.sv",
+  "rtl/gpib/tb_gpib_phy.sv",
+  "rtl/gpib/tb_gpib_reset.sv",
+  "rtl/gpib/tb_gpib_t1.sv",
+  "rtl/gpib/tb_z_gpib.v",
+  "rtl/gpib/turn_paths.tcl",
+  "rtl/gpib/turn_region.tcl",
+  "rtl/gpib/z_gpib.v",
+  "rtl/hold_audit.tcl",
+  "rtl/tb_afe_gp0.sv",
+  "rtl/tb_result_dma.sv",
+  "rtl/trigger_core.v",
+  "rtl/trigger_input.v"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ADCMT7470_new contributors"
+SPDX-License-Identifier = "CERN-OHL-S-2.0"
+
+[[annotations]]
+path = [
+  "hardware/antminer_s9/nand/layout.dtsi",
+  "hardware/antminer_s9/nand/s9_pl.c",
+  "linux/afe/adc7470.c",
+  "linux/afe/antminer-afe.dtsi",
+  "linux/afe/antminer-dma.dtsi",
+  "linux/afe/engine.h",
+  "linux/afe/irq_state.h",
+  "linux/afe/result_dma.h"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ADCMT7470_new contributors"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
+path = [
+  "linux/afe/afe_gp0.h"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ADCMT7470_new contributors"
+SPDX-License-Identifier = "GPL-2.0-only WITH Linux-syscall-note"
+
+[[annotations]]
+path = [
+  "hardware/antminer_s9/uboot/s9boot.c"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ADCMT7470_new contributors"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = [
+  "CONTRIBUTING.md",
+  "LICENSE.md",
+  "README.md",
+  "THIRD_PARTY.md",
+  "docs/operation.md",
+  "docs/scpi-commands.en.md",
+  "docs/scpi.md",
+  "firmware/adc7470_pspl.h",
+  "firmware/afe_cal.c",
+  "firmware/afe_cal.h",
+  "firmware/afe_cal_fsm.c",
+  "firmware/afe_cal_fsm.h",
+  "firmware/afe_cal_profiles.h",
+  "firmware/afe_measure.c",
+  "firmware/afe_measure.h",
+  "firmware/afe_result.c",
+  "firmware/afe_result.h",
+  "firmware/afe_service.c",
+  "firmware/afe_service.h",
+  "firmware/afe_text.c",
+  "firmware/afe_text.h",
+  "firmware/afe_trigger_log.c",
+  "firmware/afe_trigger_log.h",
+  "firmware/cpu0.h",
+  "firmware/cpu0_internal.h",
+  "firmware/cpu0_lan.c",
+  "firmware/cpu0_mdns.c",
+  "firmware/cpu0_scpi.c",
+  "firmware/cpu0_visa.c",
+  "firmware/cpu0_web.c",
+  "firmware/cpu1.c",
+  "firmware/cpu1.h",
+  "firmware/cpu1_boot.c",
+  "firmware/cpu1_boot.h",
+  "firmware/cpu1_gp0.c",
+  "firmware/cpu1_gp0.h",
+  "firmware/cpu1_linux.c",
+  "firmware/cpu1_linux.h",
+  "firmware/cpu1_post_table.h",
+  "firmware/lan_profile.c",
+  "firmware/lan_profile.h",
+  "firmware/metrology.c",
+  "firmware/metrology.h",
+  "firmware/panel.html",
+  "firmware/panel_spi.c",
+  "firmware/panel_spi.h",
+  "firmware/ps_channel.c",
+  "firmware/ps_channel.h",
+  "firmware/s9_acal.c",
+  "firmware/s9_board.c",
+  "firmware/s9_board.h",
+  "firmware/s9_main.c",
+  "firmware/s9_probe.c",
+  "firmware/s9_report.c",
+  "firmware/s9_report.h",
+  "firmware/settings.c",
+  "firmware/settings.h",
+  "hardware/antminer_s9/nand/access",
+  "hardware/antminer_s9/nand/discovery.c",
+  "hardware/antminer_s9/nand/install",
+  "hardware/antminer_s9/nand/lan-event",
+  "hardware/antminer_s9/nand/late",
+  "hardware/antminer_s9/nand/network",
+  "hardware/antminer_s9/nand/scan.c",
+  "hardware/antminer_s9/nand/start",
+  "hardware/antminer_s9/nand/start-web",
+  "hardware/antminer_s9/nand/verify.c",
+  "hardware/antminer_s9/nand/web.c",
+  "hardware/antminer_s9/ram/dhcp",
+  "hardware/antminer_s9/ram/init",
+  "hardware/antminer_s9/ram/inittab",
+  "hardware/antminer_s9/ram/rcS",
+  "hardware/antminer_s9/ram/start-7470",
+  "hardware/antminer_s9/s9_verify.py",
+  "hardware/front_panel/preview.html",
+  "scpi/catalog.json",
+  "scpi/en.json",
+  "tests/panel_spi.c",
+  "tools/acal_observed.py",
+  "tools/afe_sta.py",
+  "tools/afe_v2_header.py",
+  "tools/cal_profiles.py",
+  "tools/cmdt_model.py",
+  "tools/cpu0_headers.py",
+  "tools/cpu1_post_table.py",
+  "tools/embed_panel.py",
+  "tools/hold_audit.py",
+  "tools/initial_setup.py",
+  "tools/run_cpu1.sh",
+  "tools/run_dma_sim.ps1",
+  "tools/run_gp0_sim.ps1",
+  "tools/run_s9_pl.ps1",
+  "tools/s9_afe_sta.py",
+  "tools/s9_bitstream.py",
+  "tools/s9_dma_timeout.py",
+  "tools/s9_fit.sh",
+  "tools/s9_kernel.sh",
+  "tools/s9_late.py",
+  "tools/s9_nand_root.py",
+  "tools/s9_owner.py",
+  "tools/s9_rootfs.py",
+  "tools/s9_slot_check.py",
+  "tools/s9_sta.py",
+  "tools/s9_web_identity.py",
+  "tools/s9_zcip.sh",
+  "tools/scpi_parser.py",
+  "tools/scpi_spec.py",
+  "tools/test_cal_panel.cjs",
+  "tools/test_front_panel_ui.cjs",
+  "tools/test_owner_clean.py",
+  "tools/test_owner_image.py",
+  "tools/test_panel_spi.sh",
+  "tools/test_s9_owner.py",
+  ".gitignore",
+  ".gitattributes"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ADCMT7470_new contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+  "firmware/afe_link_v2.h"
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ADCMT7470_new contributors"
+SPDX-License-Identifier = "MIT"

@@ -1,0 +1,22 @@
+&spi0 { status = "disabled"; /delete-node/ fram@0; };
+&nfc0 {
+    nand@0 {
+        /delete-node/ partitions;
+        partitions {
+            compatible = "fixed-partitions";
+            #address-cells = <1>;
+            #size-cells = <1>;
+            partition@0       { label = "boot";    reg = <0x0000000 0x0800000>; /*BOOT_RO*/ };
+            partition@800000  { label = "env";     reg = <0x0800000 0x0100000>; read-only; };
+            partition@900000  { label = "dtb";     reg = <0x0900000 0x0100000>; read-only; };
+            partition@a00000  { label = "s9_a";    reg = <0x0a00000 0x1000000>; };
+            partition@1a00000 { label = "s9_b";    reg = <0x1a00000 0x1000000>; };
+            partition@2a00000 { label = "cal_a";   reg = <0x2a00000 0x1000000>; read-only; /*MET*/ };
+            partition@3a00000 { label = "cal_b";   reg = <0x3a00000 0x1000000>; read-only; /*MET*/ };
+            partition@4a00000 { label = "data";    reg = <0x4a00000 0x9300000>; read-only; };
+            partition@dd00000 { label = "network"; reg = <0xdd00000 0x0100000>; };
+            partition@de00000 { label = "settings"; reg = <0xde00000 0x0400000>; };
+            partition@e200000 { label = "reserve"; reg = <0xe200000 0x1e00000>; read-only; };
+        };
+    };
+};

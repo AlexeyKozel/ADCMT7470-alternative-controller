@@ -1,0 +1,102 @@
+#!/bin/sh
+# Independent of CPU1. Keep DHCP running during link-local operation.
+export PATH=/bin:/sbin:/usr/bin
+set -f
+if ! read -r mac host manual addr mask gw primary secondary < /run/lan.boot; then
+    # Recovery if s9-post could not start.
+    if [ -f /etc/lan-defaults ]; then
+        read -r mac host < /etc/lan-defaults || exit 1
+    else
+        exit 1
+    fi
+    manual=0 primary=- secondary=-
+fi
+hostname "$host"
+ip link set lo up
+ip link set eth0 down
+ip link set eth0 address "$mac" || exit 1
+ip link set eth0 up || exit 1
+echo "S9D_LAN eth0 MAC=$mac host=$host manual=$manual"
+last=
+auto=
+dhcp=
+stop_client() {
+    if [ -n "$1" ]; then
+        kill "$1" 2>/dev/null
+        wait "$1" 2>/dev/null
+    fi
+}
+clear_ip() {
+    ip route del default dev eth0 2>/dev/null
+    ifconfig eth0 0.0.0.0 up
+    : >/etc/resolv.conf
+    echo WAIT >/run/lan.status
+    last=
+}
+apply() {
+    [ "$last" != "$*" ] || return 0
+    clear_ip
+    ifconfig eth0 "$2" netmask "$3" up || return 1
+    if [ "$4" != - ]; then
+        ip route add default via "$4" dev eth0 || { clear_ip; return 1; }
+    elif [ "$1" = AUTOIP ]; then
+        ip route add default dev eth0 || { clear_ip; return 1; }
+    fi
+    d1=$5 d2=$6
+    if [ "$primary" != - ]; then d1=$primary d2=$secondary; fi
+    {
+        if [ "$d1" != - ]; then echo "nameserver $d1"; fi
+        if [ "$d2" != - ]; then echo "nameserver $d2"; fi
+    } >/etc/resolv.tmp
+    mv /etc/resolv.tmp /etc/resolv.conf
+    last="$*"
+    echo "$1 $2 $3 $4 $d1 $d2" >/run/lan.status
+    echo "S9D_IP $2 mask=$3 $1"
+}
+clear_ip
+while :; do
+    if [ "$(cat /sys/class/net/eth0/carrier)" != 1 ]; then
+        stop_client "$dhcp"; stop_client "$auto"
+        auto= dhcp=
+        if [ -n "$last" ]; then clear_ip; fi
+        rm -f /run/dhcp.offer /run/auto.offer
+    elif [ "$manual" = 1 ]; then
+        if [ -z "$last" ]; then
+            if /bin/busybox arping -D -I eth0 -c 3 -w 4 "$addr"; then
+                apply STATIC "$addr" "$mask" "$gw" - - &&
+                    /bin/busybox arping -U -I eth0 -c 2 -w 3 "$addr"
+            else
+                echo CONFLICT >/run/lan.status
+                sleep 5
+            fi
+        fi
+    else
+        if [ -z "$dhcp" ] || ! kill -0 "$dhcp" 2>/dev/null; then
+            rm -f /run/dhcp.offer
+            LAN_CLIENT=dhcp udhcpc -f -i eth0 -a2000 -s /etc/lan-event -x "hostname:$host" -O subnet -O router -O dns -t 4 -T 3 -A 8 &
+            dhcp=$!
+        fi
+        offer=WAIT
+        if [ -s /run/dhcp.offer ]; then read -r offer </run/dhcp.offer; fi
+        case "$offer" in
+            DHCP*)
+                stop_client "$auto"; auto=
+                rm -f /run/auto.offer
+                apply $offer ;;
+            FALLBACK)
+                if [ -z "$auto" ] || ! kill -0 "$auto" 2>/dev/null; then
+                    rm -f /run/auto.offer
+                    LAN_CLIENT=auto zcip -f eth0 /etc/lan-event &
+                    auto=$!
+                fi
+                offer=WAIT
+                if [ -s /run/auto.offer ]; then read -r offer </run/auto.offer; fi
+                case "$offer" in
+                    AUTOIP*) apply $offer ;;
+                    *) if [ -n "$last" ]; then clear_ip; fi ;;
+                esac ;;
+            *) if [ -n "$last" ]; then clear_ip; fi ;;
+        esac
+    fi
+    sleep 1
+done

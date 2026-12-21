@@ -1,0 +1,4 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mkdir -p /var/run
+/usr/sbin/dropbear -E -s -j -k -p 2222 -r /etc/host -c /etc/access
