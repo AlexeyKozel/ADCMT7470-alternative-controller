@@ -336,7 +336,7 @@ static void rpc(server *s,peer *p)
         }
         break;
     case 19:
-        if (s->lock==c) s->lock=NULL;
+        if (s->lock==c) { c->draft.ohms=0; s->lock=NULL; }
         else code=12;
         break;
     case 23:
@@ -401,7 +401,7 @@ static void unlock(server *s,peer *p)
 {
     client *c=p->other->c;
     unsigned code=3;
-    if (s->lock==c) { s->lock=NULL; code=1; }
+    if (s->lock==c) { c->draft.ohms=0; s->lock=NULL; code=1; }
     else if (c->shared) { c->shared=0; s->shared_count--; code=2; }
     hs(p,5,code,0,0);
 }

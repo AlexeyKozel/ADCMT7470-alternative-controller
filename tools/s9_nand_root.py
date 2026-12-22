@@ -82,6 +82,9 @@ def extra(add,entries):
             prepare(out,version,add)
         else:
             add("usr/bin/s9-web",0o100755,(out/"s9-web").read_bytes())
+        for line in (out/"release-id").read_text().splitlines():
+            if line.startswith("NTP="):
+                add("etc/ntp-servers",0o100444,(line[4:]+"\n").encode("ascii"))
         add("etc/release",0o100444,f"{version}\n".encode())
         token=hashlib.sha256((out/"release-id").read_bytes()).hexdigest()
         add("etc/base-id",0o100444,(token+"\n").encode())

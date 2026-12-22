@@ -24,15 +24,17 @@ typedef struct {
 } observation;
 typedef union {
     unsigned char bytes[CFG_PAGE];
-    struct { observation row; uint32_t crc,format; cal_bank bank; } data;
+    struct { observation row; uint32_t crc,format; cal_bank bank; cal_scatter scatter; } data;
     struct { uint32_t magic,seq,crc,serial; } seal;
 } frame;
 _Static_assert(offsetof(cal_bank,relative)==1536,"S9 bank v2 prefix");
+_Static_assert(offsetof(frame,data.scatter)==1888 && sizeof(cal_scatter)==160,"paired statistics v1");
 _Static_assert(sizeof(observation)==128 && sizeof(frame)==CFG_PAGE,"journal ABI");
 typedef struct {
     observation rows[MAX];
     uint32_t checks[MAX];
     double temperature[MAX];
+    cal_scatter scatter[MAX];
     cal_bank latest;
     unsigned count,tail,crc,legacy,broken;
 } book;
@@ -129,6 +131,16 @@ static uint32_t digest(frame p)
     return checksum(&p,sizeof p);
 }
 static int standard_name(const char *);
+static int valid_scatter(unsigned kind,const cal_scatter *s)
+{
+    if (s->magic!=CAL_SD_V1) return 0;
+    if (kind>=2) {
+        if (s->count!=CAL_ZERO_ROWS || s->kept<CAL_ZERO_MIN || s->kept>CAL_ZERO_MAX ||
+            s->skip!=1 || (s->hz!=50 && s->hz!=60)) return 0;
+    } else if (s->count!=(kind ? 4 : 2) || s->kept!=10 || s->skip || s->hz) return 0;
+    for (unsigned i=0;i<s->count;i++) if (!isfinite(s->sd[i]) || s->sd[i]<0) return 0;
+    return 1;
+}
 static void scan(book *b,int fd,int side,const met_context *ctx)
 {
     memset(b,0,sizeof *b);
@@ -169,6 +181,12 @@ static void scan(book *b,int fd,int side,const met_context *ctx)
                     return;
                 }
                 b->temperature[b->count]=r->kind<2 ? bank->factors.cid[19+r->kind] : bank->temperature[r->kind-2];
+                // Earlier snapshots left this tail erased. The existing CRC
+                // and seal cover all 2048 bytes, including the new extension.
+                if (p.data.scatter.magic==CAL_SD_V1) {
+                    if (!valid_scatter(r->kind,&p.data.scatter)) { b->broken=1; return; }
+                    b->scatter[b->count]=p.data.scatter;
+                }
                 b->latest=*bank;
             }
             b->checks[b->count]=p.data.crc;
@@ -263,7 +281,7 @@ static int healthy(unsigned n)
     for (int i=0;i<2;i++) if (copies[i].broken || copies[i].count!=n) return 0;
     return 1;
 }
-static int access_books(const met_context *c,const char *body,const cal_bank *bank)
+static int access_books(const met_context *c,const char *body,const cal_bank *bank,const cal_scatter *stats)
 {
     int fd[2]={open_copy(c,0),open_copy(c,1)};
     for (int i=0;i<2;i++) scan(&copies[i],fd[i],i,c);
@@ -288,6 +306,10 @@ static int access_books(const met_context *c,const char *body,const cal_bank *ba
             r.value=value;
             p.data.bank=*bank;
             p.data.format=2;
+            if (stats && stats->magic) {
+                if (!valid_scatter(r.kind,stats)) { rc=409; goto done; }
+                p.data.scatter=*stats;
+            } else if (r.kind<2) { rc=409; goto done; }
         }
         p.data.row=r;
         p.data.crc=digest(p);
@@ -309,7 +331,7 @@ done:
 int met_begin(const met_context *c,const char *body,unsigned *kind,double *ref)
 {
     loaded=0;
-    access_books(c,NULL,NULL);
+    access_books(c,NULL,NULL,NULL);
     if (!healthy(common())) return 409;
     if (copies[0].tail>=MAX || copies[1].tail>=MAX) return 507;
     observation r={0};
@@ -320,18 +342,23 @@ int met_begin(const met_context *c,const char *body,unsigned *kind,double *ref)
     if (r.kind>=2) return 200;
     return *ref>=(r.kind?9000:9) && *ref<=(r.kind?11000:11) ? 200:400;
 }
-int met_commit(const met_context *c,const char *body,const cal_bank *bank,cal_bank *check)
+int met_commit(const met_context *c,const char *body,const cal_bank *bank,cal_bank *check,const cal_scatter *stats)
 {
+    if (!bank || bank->factors.inl.count) return 0;
     loaded=0;
-    if (access_books(c,body,bank)!=200 || memcmp(&copies[0].latest,&copies[1].latest,sizeof *check))
+    if (access_books(c,body,bank,stats)!=200 || memcmp(&copies[0].latest,&copies[1].latest,sizeof *check))
         return 0;
+    if (stats && stats->magic)
+        for (int i=0;i<2;i++)
+            if (!copies[i].count || memcmp(&copies[i].scatter[copies[i].count-1],stats,sizeof *stats))
+                return 0;
     *check=copies[0].latest;
     return !memcmp(check,bank,sizeof *check);
 }
 int met_restore(const met_context *c,cal_bank *bank,unsigned *calibrated)
 {
     loaded=0;
-    access_books(c,NULL,NULL);
+    access_books(c,NULL,NULL,NULL);
     unsigned n=common();
     // Only applied external transfers in the verified common prefix count.
     // Manual observations, ZCAL and unpaired writes cannot qualify a reference.
@@ -350,21 +377,51 @@ int met_restore(const met_context *c,cal_bank *bank,unsigned *calibrated)
     *bank=copies[0].latest;
     return 1;
 }
-int met_request(const met_context *c,const char *body,char *out,unsigned size)
+static int load_books(const met_context *c,const char *body)
 {
     static unsigned serial;
     if (!loaded || body || serial!=c->serial || c->host) {
-        int rc=access_books(c,body,NULL);
+        int rc=access_books(c,body,NULL,NULL);
         loaded=rc==200;
         serial=c->serial;
         if (!loaded) return rc;
     }
+    return 200;
+}
+
+// Bound each response even when all journal records contain 19 values.
+int met_statistics(const met_context *c,unsigned seq,char *out,unsigned size)
+{
+    int rc=load_books(c,NULL);
+    if (rc!=200) return rc;
+    if (!seq || seq>common()) return 404;
+    const cal_scatter *s=&copies[0].scatter[seq-1];
+    const observation *r=&copies[0].rows[seq-1];
+    FILE *f=fmemopen(out,size,"w");
+    if (!f) return 500;
+    fprintf(f,"{\"seq\":%u,\"kind\":%u,\"statistics\":",seq,r->kind);
+    if (!s->magic) fputs("null",f);
+    else {
+        fprintf(f,"{\"version\":1,\"kept\":%u,\"skip\":%u,\"ticks3MHz\":%u,\"sd\":[",
+                s->kept,s->skip,s->hz ? 30000000u/s->hz : 600000u);
+        for (unsigned i=0;i<s->count;i++) fprintf(f,"%s%.17g",i?",":"",s->sd[i]);
+        fputs("]}",f);
+    }
+    fputc('}',f);
+    int error=fflush(f) || ferror(f) || ftell(f)>=(long)size;
+    return fclose(f) || error ? 500 : 200;
+}
+
+int met_request(const met_context *c,const char *body,char *out,unsigned size)
+{
+    int rc=load_books(c,body);
+    if (rc!=200) return rc;
     unsigned n=common();
     int ok=healthy(n);
     unsigned used=copies[0].tail>copies[1].tail?copies[0].tail:copies[1].tail;
     FILE *f=fmemopen(out,size,"w");
     if (!f) return 500;
-    fprintf(f,"{\"serial\":\"%09u\",\"healthy\":%d,\"free\":%u,\"rows\":[",serial,ok,ok?MAX-used:0);
+    fprintf(f,"{\"serial\":\"%09u\",\"healthy\":%d,\"free\":%u,\"rows\":[",c->serial,ok,ok?MAX-used:0);
     for (unsigned i=0;i<n;i++) {
         const observation *r=&copies[0].rows[i];
         fprintf(f,"%s[%u,%u,%u,\"%s\",%.17g,%.17g,",i?",":"",r->seq,r->day,r->kind,r->standard,r->assigned,r->value);

@@ -9,7 +9,8 @@
 
 _Static_assert(offsetof(lan_record,verifier)==320,"v25 LAN prefix");
 _Static_assert(offsetof(lan_record,version)==248,"v24 LAN prefix");
-_Static_assert(sizeof(lan_record)<=sizeof(cfg_values),"LAN profile size");
+_Static_assert(offsetof(lan_record,ntp)==CFG_WEB_FIELDS*8,"v75 LAN prefix");
+_Static_assert(sizeof(lan_record)==CFG_NTP_FIELDS*8,"NTP profile size");
 
 static int ipv4(const char *text,uint32_t *value)
 {
@@ -131,6 +132,19 @@ void lan_open(lan_profile *l,unsigned serial,int board,const char *path)
             if (!fclose(f) && ok) rename("/run/lan.tmp","/run/lan.boot");
         }
     }
+}
+
+// The NTP parser validates the complete list before calling this function.
+int lan_save_ntp(lan_profile *l,const char *list)
+{
+    if (!l->enabled || l->store.failed) return 503;
+    if (l->trial) return 409;
+    lan_record r=l->record;
+    size_t n=strlen(list);
+    if (n>=sizeof r.ntp) return 400;
+    memset(r.ntp,0,sizeof r.ntp);
+    memcpy(r.ntp,list,n);
+    return save(l,r)?200:503;
 }
 
 int lan_password(lan_profile *l,const unsigned char verifier[48])

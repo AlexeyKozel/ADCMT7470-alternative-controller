@@ -1165,9 +1165,27 @@
     },
     {
       "group": "engineering",
+      "header": "XDIAGnostic:INL:TABLe",
+      "mode": "WR",
+      "argument": "OFF / ticks,id,x1,d1,...,xn,dn",
+      "response": "JSON",
+      "reset": "OFF",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
+      "header": "XDIAGnostic:INL:DATA",
+      "mode": "R",
+      "argument": "ADC / K6 / ZERO / index",
+      "response": "JSON",
+      "reset": "-",
+      "profile": "D"
+    },
+    {
+      "group": "engineering",
       "header": "XDIAGnostic:ADC:PAIR",
       "mode": "A",
-      "argument": "selector,count",
+      "argument": "selector,count[,signal_us,p8_us] or selector,count[,pre_zero_us]",
       "response": "-",
       "reset": "-",
       "profile": "D"
@@ -1346,6 +1364,9 @@
   ],
   "s9": {
     "supported": [
+      "XDIAG:INL:TABL",
+      "XDIAG:INL:TABL?",
+      "XDIAG:INL:DATA?",
       "*CLS",
       "*ESE",
       "*ESE?",
@@ -1486,6 +1507,7 @@
       "XLOCK:REL",
       "XLOCK:REQ?",
       "XLOCK:STAT?",
+      "XTR:UTC?",
       "XTRIG:STAT?",
       "ZERO:AUTO",
       "ZERO:AUTO?"
@@ -1678,6 +1700,58 @@
         "XDIAG:OHM:C7?",
         1
       ],
+      "XDIAG:AFE:BEGIN": [
+        "XDIAG:AFE:BEGIN",
+        1
+      ],
+      "XDIAG:AFE:CLEAR": [
+        "XDIAG:AFE:CLEAR",
+        0
+      ],
+      "XDIAG:AFE:CURR": [
+        "XDIAG:AFE:CURR",
+        1
+      ],
+      "XDIAG:AFE:SOURCE": [
+        "XDIAG:AFE:SOURCE",
+        1
+      ],
+      "XDIAG:AFE:K6": [
+        "XDIAG:AFE:K6",
+        1
+      ],
+      "XDIAG:AFE:GAIN": [
+        "XDIAG:AFE:GAIN",
+        1
+      ],
+      "XDIAG:AFE:MUX": [
+        "XDIAG:AFE:MUX",
+        1
+      ],
+      "XDIAG:AFE:WAIT": [
+        "XDIAG:AFE:WAIT",
+        1
+      ],
+      "XDIAG:AFE:READ": [
+        "XDIAG:AFE:READ",
+        1
+      ],
+      "XDIAG:AFE:AZ": [
+        "XDIAG:AFE:AZ",
+        1
+      ],
+      "XDIAG:AFE:CHECK?": [
+        "XDIAG:AFE:CHECK?",
+        0
+      ],
+      "XDIAG:AFE:RUN": [
+        "XDIAG:AFE:RUN",
+        0
+      ],
+      "XDIAG:AFE:DATA?": [
+        "XDIAG:AFE:DATA?",
+        1
+      ],
       "XDIAG:OHM:C7HIST": [
         "XDIAG:OHM:C7HIST",
         1
@@ -1696,7 +1770,7 @@
       ],
       "XDIAG:OHM:HYBRID": [
         "XDIAG:OHM:HYBRID",
-        0
+        2
       ],
       "XDIAG:OHM:HYBRID?": [
         "XDIAG:OHM:HYBRID?",
@@ -1804,7 +1878,7 @@
       ],
       "XDIAGNOSTIC:OHM:HYBRID": [
         "XDIAG:OHM:HYBRID",
-        0
+        2
       ],
       "XDIAGNOSTIC:OHM:HYBRID?": [
         "XDIAG:OHM:HYBRID?",

@@ -54,6 +54,18 @@ A new profile starts with nominal internal references of 7.2 V and 10 kΩ. Optio
 
 On a fresh system run a full ACAL from the calibration panel after POST with external sources disconnected. Resistance operations can source current. ACAL creates working coefficients. UNCALIBRATED permits functional measurements after this step. Accuracy requires external standards. Zero calibration and ACAL do not certify either reference. On subsequent boots the instrument restores existing calibration data.
 
+## Calibration and ADC profiles
+
+On the Calibration page, select the terminal side before zero calibration. A full zero run estimates 19 offsets on that side. The first pair on each range is checked and discarded, then the controller averages ten accepted pairs and reports their sample standard deviation. Review the results before applying them. A normal reading does not run this zero series.
+
+The resistance calibration uses its own gain ratios. Two extra observations on the internal ladder link the ×1, ×10 and ×100 paths. The two lowest currents on the internal 1 MΩ resistor use relay K6 to measure a zero on either side of the loaded interval. The test current can remain active while the resistor is disconnected.
+
+The **INL** switch in Calibration requires operator access. Leave it off unless you have a checked correction curve for your converter. This distribution supplies no calibration table. Loading a preview does not apply the curve. Switching in either direction runs a full DC voltage and resistance ACAL. The controller commits the selection with the matching coefficients and restores it at power-up. A new profile needs its own FRONT and REAR zeros. The corrected profile has a working snapshot. The external journal retains the BYPASS history.
+
+With correction enabled, use 50 Hz and 10 or 100 PLC. Both settings use physical 200 ms conversions. The controller rejects unsupported conversion times with SCPI error `-221`. Raw diagnostic pairs remain raw. The session replay command only recalculates a captured buffer. See the [SCPI reference](scpi-commands.en.md) and [per-conversion interpolation](../firmware/afe_inl.h).
+
+Older builds may read only the BYPASS bank. Record settings, profile and calibration state before changing builds.
+
 ## Remote operation
 
 Use the web panel or SCPI over raw TCP port 5025, VXI-11 or HiSLIP. With Python and PyVISA installed and a working VISA backend, query identity first.

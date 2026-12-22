@@ -18,9 +18,12 @@ typedef struct {
 typedef struct { uint64_t value; uint32_t index,crc; } field;
 typedef union {
     unsigned char bytes[CFG_PAGE];
-    struct { header h; field f[CFG_ACAL_FIELDS]; } record;
+    struct { header h; field f[CFG_MAX_FIELDS]; } record;
 } page;
 _Static_assert(sizeof(header)==24 && sizeof(field)==16 && sizeof(page)==CFG_PAGE,"format");
+_Static_assert(2*sizeof(header)+sizeof(cfg_attachment)==CFG_PAGE,"ACAL attachment");
+typedef struct { uint32_t tag,check; } seal;
+enum { EXT_TAG=0x314c4e49 };
 
 static uint32_t crc(const void *p,size_t n)
 {
@@ -99,6 +102,21 @@ static int valid(header h,unsigned serial,unsigned slot)
            h.slot==slot && h.crc==crc(&h,20);
 }
 
+static int attachment(const page *p,const page *c,cfg_attachment *out)
+{
+    seal mark;
+    memcpy(&mark,p->bytes+CFG_PAGE-sizeof mark,sizeof mark);
+    if (mark.tag==UINT32_MAX && mark.check==UINT32_MAX) {
+        for (size_t i=sizeof(header);i<CFG_PAGE-sizeof(header);i++)
+            if (c->bytes[i]!=255) return 0;
+        *out=(cfg_attachment){0};
+        return 1;
+    }
+    if (mark.tag!=EXT_TAG || mark.check!=crc(c->bytes,CFG_PAGE-sizeof(header))) return 0;
+    memcpy(out,c->bytes+sizeof(header),sizeof *out);
+    return out->length && out->length<=sizeof out->bytes;
+}
+
 static int commit(cfg_store *s,const cfg_values *v,int slot)
 {
     page p,c,r;
@@ -109,6 +127,9 @@ static int commit(cfg_store *s,const cfg_values *v,int slot)
     // v24 LAN prefix occupies 246 bytes. Word 31 flags the extended CRC set.
     unsigned fields=s->serial==0x4e455431u && v->value[31] ? CFG_LAN_FIELDS : CFG_FIELDS;
     if (fields==CFG_LAN_FIELDS && (v->value[31]&255)==2) fields=CFG_WEB_FIELDS;
+    // Keep the 40/46-word LAN prefix (including the password version)
+    // readable by older slots. No NTP override leaves its suffix erased.
+    if (s->serial==0x4e455431u && v->value[CFG_WEB_FIELDS]) fields=CFG_NTP_FIELDS;
     if (s->first==24 && v->value[CFG_FIELDS]) fields=CFG_ACAL_FIELDS;
     for (unsigned j=0;j<fields;j++) {
         field f={v->value[j],j,0};
@@ -119,15 +140,23 @@ static int commit(cfg_store *s,const cfg_values *v,int slot)
     c.record.h=h;
     // Publication marker is on a different NAND page, written exactly once.
     memcpy(c.bytes+CFG_PAGE-24,&h,24);
+    if (s->first==24 && s->attachment.length) {
+        memcpy(c.bytes+sizeof h,&s->attachment,sizeof s->attachment);
+        seal mark={EXT_TAG,crc(c.bytes,CFG_PAGE-sizeof h)};
+        memcpy(p.bytes+CFG_PAGE-sizeof mark,&mark,sizeof mark);
+    }
     int pos=slot*2*CFG_PAGE;
     for (int i=0;i<2;i++,pos+=CFG_PAGE) {
         const page *q=i ? &c : &p;
         if (pwrite(s->fd,q,sizeof p,pos)!=sizeof p ||
             pread(s->fd,&r,sizeof r,pos)!=sizeof r || memcmp(&r,q,sizeof r)) return 0;
         if (!i) p=r;
+        else if (s->first==24 && !attachment(&p,&r,&s->attachment)) return 0;
     }
     // The verified data page is the only source for readback fields.
     for (unsigned j=0;j<fields;j++) s->saved.value[j]=p.record.f[j].value;
+    if (s->serial==0x4e455431u && fields<CFG_NTP_FIELDS)
+        memset(s->saved.value+CFG_WEB_FIELDS,0,(CFG_NTP_FIELDS-CFG_WEB_FIELDS)*sizeof(uint64_t));
     s->generation=h.generation;
     s->slot=slot;
     s->damaged=0;
@@ -163,6 +192,7 @@ static int load_store(cfg_store *s,unsigned serial,const char *path,const cfg_va
     if (s->fd<0) return 0;
     page p,c;
     unsigned usable=0;
+    uint64_t damaged_attachment=0;
     for (unsigned b=s->first;b<s->first+s->blocks;b++) {
         if (!good(s,b)) continue;
         usable++;
@@ -173,11 +203,24 @@ static int load_store(cfg_store *s,unsigned serial,const char *path,const cfg_va
             if (!valid(h,serial,k) || h.generation<=s->generation ||
                 memcmp(&h,c.bytes+CFG_PAGE-24,24)) continue;
             if (pread(s->fd,&p,sizeof p,pos)!=sizeof p) return 0;
-            if (memcmp(&p.record.h,&h,24)) continue;
+            cfg_attachment extra={0};
+            if (acal && !attachment(&p,&c,&extra)) {
+                if (damaged_attachment<h.generation) damaged_attachment=h.generation;
+                continue;
+            }
+            if (memcmp(&p.record.h,&h,24)) {
+                if (extra.length && damaged_attachment<h.generation) damaged_attachment=h.generation;
+                continue;
+            }
             unsigned fields=h.magic==0x31474643 ? CFG_V1_FIELDS:CFG_FIELDS;
             if (net && fields!=CFG_FIELDS) continue;
             if (net && p.record.f[31].value) fields=CFG_LAN_FIELDS;
             if (net && (p.record.f[31].value&255)==2) fields=CFG_WEB_FIELDS;
+            if (net) {
+                for (unsigned i=sizeof(header)+CFG_WEB_FIELDS*sizeof(field);
+                     i<sizeof(header)+CFG_NTP_FIELDS*sizeof(field);i++)
+                    if (p.bytes[i]!=255) { fields=CFG_NTP_FIELDS; break; }
+            }
             if (acal && fields==CFG_FIELDS) {
                 // v2 pages left this entire suffix erased. Keep the v2 prefix for rollback.
                 for (unsigned i=sizeof(header)+CFG_FIELDS*sizeof(field);
@@ -190,8 +233,12 @@ static int load_store(cfg_store *s,unsigned serial,const char *path,const cfg_va
                     field f=p.record.f[i];
                     if (f.index!=i || f.crc!=field_crc(h,f)) break;
                 }
-                if (i!=fields) continue;
+                if (i!=fields) {
+                    if (extra.length && damaged_attachment<h.generation) damaged_attachment=h.generation;
+                    continue;
+                }
             }
+            if (acal) s->attachment=extra;
             s->generation=h.generation;
             s->slot=k;
             s->damaged=0;
@@ -203,7 +250,9 @@ static int load_store(cfg_store *s,unsigned serial,const char *path,const cfg_va
             }
         }
     }
-    if (usable<2) return 0;
+    // An incomplete commit has no double marker. A committed, damaged
+    // profile must not quietly revert a selected ON bank to BYPASS.
+    if (usable<2 || damaged_attachment>s->generation) return 0;
     if (kind==3) {
         // Never initialise a foreign, corrupt or interrupted bank as blank.
         if (!s->generation) {
@@ -245,11 +294,11 @@ int cfg_open_net(cfg_store *s,const char *path,const cfg_values *defaults)
     return load_store(s,0x4e455431u,path,defaults,2);
 }
 
-int cfg_write(cfg_store *s,const cfg_values *v)
+static int write_store(cfg_store *s,const cfg_values *v,int changed)
 {
     if (s->failed || s->fd<0 || s->generation==UINT64_MAX) return 0;
     if (!s->generation) return s->first==24 && rotate(s,v) && rotate(s,v);
-    if (!memcmp(v,&s->saved,sizeof *v)) return 1;
+    if (!changed && !memcmp(v,&s->saved,sizeof *v)) return 1;
     int k=s->slot+1;
     if (k%PER_BLOCK) {
         page p,blank;
@@ -266,4 +315,21 @@ int cfg_write(cfg_store *s,const cfg_values *v)
         return 0;
     }
     return rotate(s,v);
+}
+
+int cfg_write(cfg_store *s,const cfg_values *v)
+{
+    return write_store(s,v,0);
+}
+
+int cfg_write_attached(cfg_store *s,const cfg_values *v,const void *data,size_t length)
+{
+    if (s->first!=24 || !data || !length || length>sizeof s->attachment.bytes) return 0;
+    cfg_store next=*s;
+    next.attachment.length=length;
+    memset(next.attachment.bytes,255,sizeof next.attachment.bytes);
+    memcpy(next.attachment.bytes,data,length);
+    if (!write_store(&next,v,1)) { s->failed=1; return 0; }
+    *s=next;
+    return 1;
 }

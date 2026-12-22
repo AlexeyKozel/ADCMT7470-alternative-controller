@@ -1,4 +1,6 @@
 #include "afe_cal.h"
+#include "afe_inl.h"
+#include <stddef.h>
 #include <math.h>
 
 static int present(const afl2_factors *f, unsigned id)
@@ -79,7 +81,7 @@ static int transfer_range(const afl2_transfer *t, const afl2_cal_row *r, double 
 
 // A01 factor dependencies at 15A17E..15A863, full resolution operands.
 static int cal_base_step(const afl2_factors *f, unsigned dest, const afl2_slot *slots,
-                  unsigned count, double limit, double *out)
+                  const double *inc,unsigned count, double limit, double *out)
 {
     if (!f || !out || (count && !slots) || count>8 || !isfinite(limit) || limit<0)
         return 0;
@@ -87,7 +89,10 @@ static int cal_base_step(const afl2_factors *f, unsigned dest, const afl2_slot *
     int64_t s[8]={0};
     for (unsigned i=0;i<count;++i) s[i]=(int64_t)slots[i].sum;
     double div=count ? slots->samples*slots->domain : 1;
-    int64_t ab=s[0]-s[1], cd=s[2]-s[3], ef=s[4]-s[5], gh=s[6]-s[7];
+    double delta[4];
+    for (unsigned i=0;i<8;i+=2)
+        delta[i/2]=(double)(s[i]-s[i+1])+(inc && i+1<count ? inc[i]-inc[i+1] : 0);
+    double ab=delta[0], cd=delta[1], ef=delta[2], gh=delta[3];
     switch (dest) {
     case 0:
         return count==4 && present(f,25) && present(f,23) &&
@@ -125,8 +130,14 @@ static int cal_base_step(const afl2_factors *f, unsigned dest, const afl2_slot *
 int afl2_cal_step(const afl2_factors *f, unsigned dest, const afl2_slot *slots,
                   unsigned count, double limit, double *out)
 {
+    return afl2_cal_corrected(f,dest,slots,NULL,count,limit,out);
+}
+
+int afl2_cal_corrected(const afl2_factors *f, unsigned dest, const afl2_slot *slots,
+                  const double *inc,unsigned count, double limit, double *out)
+{
     double base;
-    if (!out || !cal_base_step(f,dest,slots,count,limit,&base)) return 0;
+    if (!out || !cal_base_step(f,dest,slots,inc,count,limit,&base)) return 0;
     if (dest>=3 && dest<=16) return transfer_stage(&f->transfer,dest,base,out);
     *out=base;
     return 1;
@@ -173,6 +184,7 @@ int afl2_transform(const afl2_affine *row, double input, double *output)
 
 int afl2_inl_valid(const afl2_inl *curve)
 {
+    if (afl2_inl_active(curve)) return afl2_inl_global_valid(curve);
     if (!curve || curve->count>AFL2_INL_CAPACITY ||
         (!!curve->count != !!curve->source_generation)) return 0;
     for (unsigned i=0;i<curve->count;i++)
@@ -180,12 +192,12 @@ int afl2_inl_valid(const afl2_inl *curve)
     return 1;
 }
 
-// BYPASS only. The physical domain, knot ordering and interpolation are open.
+// Aggregate-only interface. Never apply a phase table to an averaged code.
 int afl2_inl_apply(const afl2_inl *curve, const afl2_request *r, afl2_raw raw,
                    double input, double *output)
 {
     if (!output || !r || !raw.groups || raw.groups!=r->groups ||
-        !isfinite(input) || !afl2_inl_valid(curve)) return 0;
+        !isfinite(input) || afl2_inl_active(curve) || !afl2_inl_valid(curve)) return 0;
     *output=input;
     return 1;
 }

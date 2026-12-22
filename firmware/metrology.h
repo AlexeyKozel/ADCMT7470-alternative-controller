@@ -12,6 +12,7 @@ typedef struct {
 // CPU0 only. A NULL request reads the journal without programming NAND.
 int met_request(const met_context *,const char *,char *,unsigned);
 int met_begin(const met_context *,const char *,unsigned *,double *);
-int met_commit(const met_context *,const char *,const cal_bank *,cal_bank *);
+int met_commit(const met_context *,const char *,const cal_bank *,cal_bank *,const cal_scatter *);
+int met_statistics(const met_context *,unsigned,char *,unsigned);
 int met_restore(const met_context *,cal_bank *,unsigned *);
 #endif

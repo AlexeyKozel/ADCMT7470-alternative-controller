@@ -61,14 +61,16 @@ typedef struct {
     c1_cal_trace trace;
 } cpu1_boot;
 
-enum { ADC_ROWS=200, ADC_REF=900 };
+enum { ADC_ROWS=200, ADC_REF=900, ADC_LADDER=907, ADC_LADDER_X10=908, ADC_LEGS=5 };
+static inline int adc_ladder(unsigned sel) { return sel==ADC_LADDER || sel==ADC_LADDER_X10; }
+static inline int adc_internal_pair(unsigned sel) { return (sel>=ADC_REF && sel<=906) || adc_ladder(sel); }
 static inline int adc_hold(unsigned sel) { return sel==8 || sel==9; }
 static inline int adc_probe(unsigned sel) { return sel>=950 && sel<=961; }
 static inline int adc_fixed_tap(unsigned sel) { return sel==981 || sel==983 || sel==986; }
 static inline int adc_tap_return(unsigned sel) { return sel==971 || sel==973 || sel==976 || adc_fixed_tap(sel); }
 static inline int adc_pair(unsigned sel)
 {
-    return adc_tap_return(sel) || adc_probe(sel) || (sel>=ADC_REF && sel<=906) || (sel>=910 && sel<=945 && sel%10<=5);
+    return adc_tap_return(sel) || adc_probe(sel) || adc_internal_pair(sel) || (sel>=910 && sel<=945 && sel%10<=5);
 }
 typedef struct adc_series {
     cpu1_boot engine; // independent of immutable POST and calibration report
@@ -76,6 +78,7 @@ typedef struct adc_series {
     unsigned hold_plc,hold_hz;
     unsigned gain_a,gain_b,extra_us;
     struct { uint64_t rx,disconnect,mux,gain; } ret[16];
+    struct { uint64_t tick; unsigned word; } change[ADC_LEGS]; // PL CMDT at each leg entry
     c1_az az;
     struct { uint64_t start,end,mux,last; uint32_t raw; } data[ADC_ROWS][2];
 } adc_series;

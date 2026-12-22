@@ -1,5 +1,7 @@
 // S9 cold start. Command synthesis from A01 semantics. No capture reader.
 #include "cpu1_boot.h"
+#include "afe_inl.h"
+#include "afe_7470_route.h"
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
@@ -17,7 +19,7 @@ enum step {
     LINE_RESET, LINE_SET, LINE_BUSY, LINE_END, ANALOG_RESET, ANALOG_ROUTE,
     ANALOG_READ, ANALOG_CHECK, FINAL_RESET, FINAL_ROUTE, START_CAL, WARM,
     RETURN_FRONT, START_READ, HOLD_P8, READ_P8, RETURN_P7, FLUSH_P7, END_SERIES, PAIR_INIT, PAIR_READ, PAIR_OFF,
-    TAP_SETUP, PROBE_FIRST, PROBE_SECOND, PROBE_DONE
+    TAP_SETUP, PROBE_FIRST, PROBE_SECOND, PROBE_DONE, TAP_STEP, TAP_REPEAT
 };
 
 #define REG(r) AFL2_REG_##r
@@ -195,7 +197,13 @@ static int start_cal(cpu1_boot *b)
         memcpy(seed.zero,b->config.zero,sizeof seed.zero);
         seed.zero_generation[0]=seed.zero_generation[1]=1;
     }
-    if (b->config.restored) {
+    if (b->config.restored && afl2_inl_active(&b->config.restored->factors.inl)) {
+        const cal_bank *r=b->config.restored;
+        REQUIRE(b->config.mains==50 && r->dc && r->ohm && cal_relative_valid(r) &&
+                afl2_inl_global_valid(&r->factors.inl));
+        // Never fill missing INL zeros from the BYPASS boot configuration.
+        seed=*r;
+    } else if (b->config.restored) {
         const cal_bank *r=b->config.restored;
         REQUIRE(r->dc && r->ohm && r->factors.cid[0]==b->config.vref &&
                 r->factors.cid[1]==b->config.ohm_ref);
@@ -243,8 +251,11 @@ static int start_read(cpu1_boot *b)
 
 // Selector 900 is the normal P9 path. P10 levels are diagnostic, never overdrive.
 static const struct { unsigned tap,gain; } internal[]={
-    {0,4},{1,4},{2,4},{2,2},{4,4},{4,2},{4,1}
+    {0,1},{1,1},{2,1},{2,10},{4,1},{4,10},{4,100}
 };
+// One word at each boundary with P8 selected. Never use x100 at -1 V.
+static const unsigned ladder_gain[ADC_LEGS]={903,905,906,905,903};
+static const unsigned ladder_x10[ADC_LEGS]={903,905,905,905,903};
 
 static int pair_trigger(cpu1_boot *b,unsigned wait)
 {
@@ -437,7 +448,9 @@ static int issue(cpu1_boot *b)
         REQUIRE(reset_afe(b,0));
         if (adc_probe(b->again)) b->pc=PROBE_FIRST;
         else if (b->again>906) {
-            SEND(0x0b89,0x0c10,0x0a05);
+            uint16_t profile,drive;
+            REQUIRE(afe_7470_source(10000,1,&profile,&drive));
+            SEND(profile,drive,0x0a05);
             REQUIRE(delay(b,500000));
         } else b->pc=TAP_SETUP;
         break;
@@ -447,7 +460,9 @@ static int issue(cpu1_boot *b)
         static const uint16_t probe[]={0x1000,0x1190,0x1191,0x1080};
         unsigned w=probe[kind];
         b->launch=0;
-        SEND(0x1000,0x1180,kind==0 ? 0x1080 : 0x1000,kind==1 ? 0x1191 : 0x1190,0x1304);
+        afe_u1 zero,ref;
+        REQUIRE(afe_7470_u1(8,&zero) && afe_7470_u1(9,&ref));
+        SEND(0x1000,0x1180,kind==0 ? zero.low : ref.low,kind==1 ? ref.high : zero.high,0x1300|afe_gain_code(1));
         REQUIRE(delay(b,250000));
         if (mode==2) {
             SEND(0x7000);
@@ -468,24 +483,56 @@ static int issue(cpu1_boot *b)
         // No U1 writes between probe and witness.
         REQUIRE(delay(b,250000) && sample(b,0,10000000));
         break;
-    case TAP_SETUP:
+    case TAP_SETUP: {
+        uint16_t mux[4];
+        REQUIRE(afe_mux_list(8,mux));
         // Select the tap once with P8 and unity gain. Keep 12xx fixed during AZ.
-        SEND(0x1000,0x1180,0x1080,0x1190,0x1304);
+        SEND(mux[0],mux[1],mux[2],mux[3],0x1300|afe_gain_code(1));
         if (b->again!=ADC_REF) {
             SEND(0x1200|internal[b->again-ADC_REF].tap,0x0a10);
         }
         REQUIRE(delay(b,2500000));
         b->pc=PAIR_READ;
         break;
+    }
+    case TAP_REPEAT:
+    case TAP_STEP: {
+        afe_u1 zero;
+        REQUIRE(afe_7470_u1(8,&zero) && !b->side &&
+                b->applied.reg[16]==zero.low && b->applied.reg[17]==zero.high &&
+                b->applied.reg[9]==0x0900 && b->applied.reg[10]==0x0a10 &&
+                b->applied.reg[12]==0x0c00);
+        unsigned tap=b->applied.reg[18],gain=b->applied.reg[19];
+        unsigned next_tap=0x1200|internal[b->again-ADC_REF].tap;
+        unsigned next_gain=0x1300|afe_gain_code(internal[b->again-ADC_REF].gain);
+        if (pc==TAP_REPEAT) {
+            // Same CMDT and wait count as the gain excursion, with x10 on both sides.
+            REQUIRE(b->again==905 && tap==0x1204 && tap==next_tap &&
+                    gain==0x1302 && gain==next_gain);
+            SEND(next_gain);
+        } else if (tap!=next_tap) {
+            REQUIRE(gain==0x1302 && next_gain==gain &&
+                    ((tap==0x1202 && next_tap==0x1204) || (tap==0x1204 && next_tap==0x1202)));
+            SEND(next_tap);
+        } else {
+            REQUIRE(tap==0x1204 && ((gain==0x1302 && next_gain==0x1301) ||
+                                    (gain==0x1301 && next_gain==0x1302)));
+            SEND(next_gain);
+        }
+        b->pc=PAIR_READ;
+        break;
+    }
     case PAIR_READ: {
         // Keep the source and K5 unchanged until both phases of the final row.
         static const unsigned us[]={0,500,2500,5000,10000,20000};
         unsigned sel=b->again,hi=b->side,ref=sel<=906;
-        unsigned gain=ref ? internal[sel-ADC_REF].gain : sel<930 ? 1 : 2;
+        unsigned gain=ref ? afe_gain_code(internal[sel-ADC_REF].gain) : afe_gain_code(sel<930 ? 100 : 10);
         unsigned short_hi=!ref && hi && (sel/10)%2;
         unsigned wait=ref ? b->pair_wait[hi] : (hi ? us[sel%10] : 5000)*50;
-        uint16_t w[]={0x1000,0x1180,ref ? (hi ? 0x1080 : 0x1000) : (hi ? 0x1008 : 0x1010),
-                     ref ? (hi ? 0x1190 : sel==ADC_REF ? 0x1191 : 0x1192) : 0x11a0,0x1300|gain};
+        unsigned pin=ref ? (hi ? 8 : sel==ADC_REF ? 9 : 10) : (hi ? 4 : 5);
+        uint16_t w[5];
+        REQUIRE(afe_mux_list(pin,w));
+        w[4]=0x1300|gain;
         if (short_hi) w[1]=w[2];
         unsigned n=short_hi ? 2 : 5;
         b->launch=0;
@@ -504,7 +551,9 @@ static int issue(cpu1_boot *b)
         }
         REQUIRE(expect(b,AFL2_EV_ADDT,b->first<<1,0) && WRITE(CMD,OP(WAITRX,0)));
         if (hi && b->tap_return) {
-            const uint16_t route[]={0x1000,0x1180,0x1000,0x1192,0x1300|gain};
+            uint16_t route[5];
+            REQUIRE(afe_mux_list(10,route));
+            route[4]=0x1300|gain;
             for (unsigned i=b->tap_early;i<5;i++) {
                 if (i && !(i==1 && b->tap_early)) REQUIRE(delay(b,3200));
                 REQUIRE(WRITE(CMD,OP(CMDT,route[i])) && expect(b,AFL2_EV_CMDT,0,route[i]));
@@ -525,26 +574,30 @@ static int issue(cpu1_boot *b)
             SEND(0x0c00,0x0a01,0x0b00);
             REQUIRE(delay(b,500000));
         } else {
-            SEND(0x1000,0x1180,0x1080,0x1190,0x1304,0x1200,0x0a01);
+            uint16_t mux[4];
+            REQUIRE(afe_mux_list(8,mux));
+            SEND(mux[0],mux[1],mux[2],mux[3],0x1300|afe_gain_code(1),0x1200,0x0a01);
             REQUIRE(delay(b,250000));
         }
         b->pc=RETURN_P7;
         break;
-    case HOLD_P8:
+    case HOLD_P8: {
+        uint16_t mux[4];
+        REQUIRE(afe_mux_list(b->hold_pin ? b->hold_pin : 8,mux));
         if (b->hold_pin) {
             uint16_t aperture[4];
             // After ABOR the board has confirmed FRONT, 0900, 0A00 and 0C00.
             if (b->applied.reg[10]==0xa00) SEND(0x0a01);
             c1_aperture_words(b->hold_ticks,aperture);
             REQUIRE(words(b,aperture,4));
-            SEND(0x3400,0x36c4,ADJUST,CLEAR,0x1200,0x1000,0x1180,
-                 b->hold_pin==8 ? 0x1080 : 0x1000,b->hold_pin==8 ? 0x1190 : 0x1191,
+            SEND(0x3400,0x36c4,ADJUST,CLEAR,0x1200,mux[0],mux[1],mux[2],mux[3],
                  0x1300|b->hold_gain);
         } else {
-            SEND(PAIR,ADJUST,CLEAR,0x1200,0x1000,0x1180,0x1080,0x1190,0x1300|b->side);
+            SEND(PAIR,ADJUST,CLEAR,0x1200,mux[0],mux[1],mux[2],mux[3],0x1300|b->side);
         }
         REQUIRE(reset_afe(b,0) && delay(b,250000));
         break;
+    }
     case READ_P8:
         if (b->step_gain) SEND(0x1300|b->step_gain);
         REQUIRE(delay(b,b->step_wait));
@@ -655,11 +708,20 @@ int cpu1_record(cpu1 *x,adc_series *s,int first)
     unsigned fixed=adc_fixed_tap(s->selector);
     unsigned sel=fixed ? s->selector-80 : tap ? s->selector-70 : s->selector;
     int pair=adc_pair(sel),ratio=sel>=11 && sel<=15;
+    int scan=adc_ladder(sel);
+    const unsigned *ladder=sel==ADC_LADDER_X10 ? ladder_x10 : ladder_gain;
+    unsigned per_leg=s->limit/ADC_LEGS;
     if (first) {
         REQUIRE(s->limit && s->limit<=ADC_ROWS && ((pair && s->limit<=100) || ratio ||
                 adc_hold(sel) || sel==1 || sel==10 || sel==100));
         REQUIRE(!(adc_probe(sel) || tap) || s->limit<=16);
         REQUIRE(!s->pre_zero_us || (fixed && s->pre_zero_us<=500000));
+        if (scan) {
+            REQUIRE(per_leg && !(s->limit%ADC_LEGS));
+            for (unsigned i=0;i<2;i++)
+                REQUIRE(s->az.us1[1][i] && s->az.us1[1][i]==s->az.us1[2][i]);
+            memset(s->change,0,sizeof s->change);
+        }
         s->rows=0;
         memset(b,0,sizeof *b);
         b->hal=x->hal;
@@ -677,22 +739,24 @@ int cpu1_record(cpu1 *x,adc_series *s,int first)
                     ((a==1 || a==10 || a==100) && (!g || g==1 || g==10 || g==100) &&
                      p!=100 && !(s->limit%12) && s->extra_us<=50000 &&
                      (sel==8 || (a==1 && g<=1))));
-            b->hold_gain=a==100?1:a==10?2:4;
+            b->hold_gain=afe_gain_code(a ? a : 1);
             if (a) memset(s->data,0,sizeof s->data);
             b->hold_ticks=p ? (p>10 ? 10 : p)*3000000/hz : 3000;
         }
         if (pair) {
             memset(s->data,0,sizeof s->data);
-            b->again=sel;
+            b->again=scan ? ladder[0] : sel;
             b->tap_return=tap;
             b->pre_zero_ticks=s->pre_zero_us*50;
             b->tap_early=tap && !s->late;
             memset(s->ret,0,sizeof s->ret);
-            if (sel<=906) {
-                unsigned gain=internal[sel-ADC_REF].gain;
+            if (b->again<=906) {
+                unsigned gain=afe_gain_code(internal[b->again-ADC_REF].gain);
                 unsigned index=gain==4 ? 2 : gain==2 ? 1 : 0;
-                for (unsigned i=0;i<2;i++)
+                for (unsigned i=0;i<2;i++) {
+                    REQUIRE(s->az.us1[zero_index(gain)][!i]<=500001);
                     b->pair_wait[i]=az_ticks(&s->az,0,index,600000,gain,!i);
+                }
             }
             b->side=0;
             b->pc=PAIR_INIT;
@@ -701,6 +765,13 @@ int cpu1_record(cpu1 *x,adc_series *s,int first)
         for (unsigned i=0;i<x->used;i++) {
             afl2_event e=x->events[i];
             REQUIRE(receive(b,e));
+            if (scan && b->pc==PAIR_READ && (e.type_flags_seq>>24)==AFL2_EV_CMDT &&
+                (s->rows || e.data==0x1202)) {
+                unsigned leg=s->rows/per_leg;
+                REQUIRE(leg<ADC_LEGS && !s->change[leg].tick && !(s->rows%per_leg));
+                s->change[leg].word=e.data;
+                s->change[leg].tick=b->last_tick;
+            }
             if (b->hold_pin && s->gain_a && (e.type_flags_seq>>24)==AFL2_EV_CMDT &&
                 (e.data>>8)==0x13 && b->pc!=FLUSH_P7) {
                 REQUIRE(s->rows<s->limit && !(s->rows%6));
@@ -755,9 +826,17 @@ int cpu1_record(cpu1 *x,adc_series *s,int first)
             b->side=0;
             b->pc=++s->rows<s->limit ? PROBE_FIRST : PAIR_OFF;
         } else if (pair && (b->pc==PAIR_READ || b->pc==PAIR_OFF)) {
-            if (sel<=906) REQUIRE(off(b));
+            if (sel<=906 || scan) REQUIRE(off(b));
             else REQUIRE(b->applied.reg[12]==0xc10 && b->applied.reg[10]==0xa05 &&
                          b->hal.confirm(b->hal.io.context,&b->applied)==1);
+            if (scan) {
+                unsigned leg=s->rows/per_leg;
+                REQUIRE(leg<ADC_LEGS && s->change[leg].tick && b->again==ladder[leg] &&
+                        b->applied.reg[18]==(0x1200|internal[b->again-ADC_REF].tap) &&
+                        b->applied.reg[10]==0x0a10 && b->applied.reg[9]==0x0900);
+                if (b->pc==PAIR_OFF || leg)
+                    REQUIRE(b->applied.reg[19]==(0x1300|afe_gain_code(internal[b->again-ADC_REF].gain)));
+            }
             if (b->pc==PAIR_OFF) {
                 if (tap && b->side) {
                     unsigned i=s->rows;
@@ -780,6 +859,11 @@ int cpu1_record(cpu1 *x,adc_series *s,int first)
                         s->data[s->rows][b->side].last<s->data[s->rows][b->side].start);
                 b->side^=1;
                 if (b->side || ++s->rows<s->limit) b->pc=PAIR_READ;
+                if (scan && !b->side && s->rows<s->limit && !(s->rows%per_leg)) {
+                    unsigned leg=s->rows/per_leg;
+                    b->again=ladder[leg];
+                    b->pc=sel==ADC_LADDER_X10 && (leg==2 || leg==3) ? TAP_REPEAT : TAP_STEP;
+                }
                 if (fixed && b->pc==PAIR_READ) b->side=1;
             }
         } else REQUIRE(off(b));
@@ -796,7 +880,7 @@ int cpu1_record(cpu1 *x,adc_series *s,int first)
         b->step_gain=b->step_wait=0;
         if (s->rows && !(s->rows%6)) {
             unsigned g=s->rows%12 ? s->gain_b : s->gain_a;
-            if (s->gain_b) b->step_gain=g==100?1:g==10?2:4;
+            if (s->gain_b) b->step_gain=afe_gain_code(g);
             b->step_wait=s->extra_us*50;
         }
     }

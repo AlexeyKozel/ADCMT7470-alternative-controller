@@ -84,6 +84,9 @@ def verify(gen, *, independent=False):
                   (v/"release-id").read_text().splitlines(),item+" digest")
     if gen:
         check(files["etc/release"][1]==f"{gen}\n".encode(),"release")
+        peers=[line[4:] for line in (v/"release-id").read_text().splitlines() if line.startswith("NTP=")]
+        check(len(peers)<=1 and files.get("etc/ntp-servers")==(
+              (0o100444,(peers[0]+"\n").encode("ascii")) if peers else None),"NTP defaults")
         check(files["etc/base-id"][1].strip()==(v/"base-id").read_bytes(),"base")
     name = profile((v/"release-id").read_text())
     if independent:

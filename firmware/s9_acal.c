@@ -55,8 +55,87 @@ static int unpack(const cfg_values *v,cal_bank *b)
 met_context external_context(server *s)
 {
     boot_config *p=&s->app->cfg;
+    int corrected=afl2_inl_active(&s->active_cal.factors.inl);
     return (met_context){p->serial,s->boot_id,s->active_cal.external,s->active_cal.generation,
-                         {p->vref,p->ohm_ref},getenv("S9_TEST_MET"),s->app->core<0};
+                         {corrected?s->active_cal.factors.cid[0]:p->vref,
+                          corrected?s->active_cal.factors.cid[1]:p->ohm_ref},
+                         getenv("S9_TEST_MET"),s->app->core<0};
+}
+
+// S9 INL v1. The legacy ACAL prefix always describes BYPASS, even when ON.
+// The attachment and its selector are published by the same commit marker.
+typedef struct {
+    uint32_t version,on;
+    uint64_t bypass;
+    double origin[2],off[5];
+    cal_bank corrected;
+} inl_snapshot;
+_Static_assert(sizeof(inl_snapshot)==1824 && sizeof(inl_snapshot)<=sizeof(((cfg_attachment *)0)->bytes),
+               "S9 INL v1 layout");
+
+static int valid_inl(const inl_snapshot *p)
+{
+    const cal_bank *b=&p->corrected;
+    if (p->version!=1 || p->on>1 || !p->bypass || !b->generation || b->generation==UINT64_MAX ||
+        !b->dc || !b->ohm || b->external>b->generation ||
+        b->dc>b->generation || b->ohm>b->generation ||
+        !afl2_inl_global_valid(&b->factors.inl) || b->factors.transfer.present ||
+        !cal_is_k6(&b->relative) || !cal_relative_valid(b) ||
+        (b->factors.present&0x1ffff)!=0x1ffff) return 0;
+    for (unsigned i=0;i<34;i++)
+        if ((b->factors.present&(UINT64_C(1)<<i)) && !isfinite(b->factors.cid[i])) return 0;
+    for (unsigned j=0;j<5;j++) if (!isfinite(p->off[j])) return 0;
+    for (unsigned side=0;side<2;side++) {
+        if (b->zero_generation[side]>b->generation || !isfinite(b->temperature[side]) ||
+            !isfinite(p->origin[side]) || p->origin[side]<=0) return 0;
+        for (unsigned k=0;k<3;k++) for (unsigned j=0;j<7;j++)
+            if (!isfinite(b->zero[side][k][j])) return 0;
+    }
+    return 1;
+}
+
+static int restore_inl(server *s,cal_bank *seed)
+{
+    const cfg_attachment *extra=&s->acal_store.attachment;
+    if (!extra->length) return 1;
+    inl_snapshot p;
+    if (extra->length!=sizeof p) return 0;
+    memcpy(&p,extra->bytes,sizeof p);
+    if (!valid_inl(&p)) return 0;
+    if (memcmp(p.origin,seed->factors.cid,sizeof p.origin)) return !p.on;
+    if (p.on && (seed->generation!=p.bypass || s->app->cfg.mains!=50 ||
+                 p.corrected.generation<=p.bypass)) return 0;
+    memcpy(s->inl_origin,p.origin,sizeof p.origin);
+    memcpy(s->inl_off,p.off,sizeof p.off);
+    if (p.on) {
+        s->inl_other=*seed;
+        *seed=p.corrected;
+    } else s->inl_other=p.corrected;
+    return 1;
+}
+
+int s9_inl_save(server *s,c1_slot *slot)
+{
+    const cal_bank *next=&slot->candidate;
+    int on=afl2_inl_active(&next->factors.inl);
+    const cal_bank *bypass=on ? (s->switching_inl ? &s->active_cal : &s->inl_other) : next;
+    if (!cal_relative_valid(next) || bypass->factors.inl.count ||
+        next->generation!=s->active_cal.generation+1 || (!on && !s->switching_inl)) return 0;
+    inl_snapshot p={.version=1,.on=on,.bypass=bypass->generation};
+    p.corrected=on ? *next : s->active_cal;
+    memcpy(p.origin,bypass->factors.cid,sizeof p.origin);
+    memcpy(p.off,on && next->ohm==next->generation ? slot->off_inc : s->inl_off,sizeof p.off);
+    if (!valid_inl(&p)) return 0;
+    cfg_values v=on ? s->acal_store.saved : pack(next);
+    cal_bank check=*next;
+    if (!on && !unpack(&v,&check)) return 0;
+    if (!cfg_write_attached(&s->acal_store,&v,&p,sizeof p) ||
+        s->acal_store.attachment.length!=sizeof p ||
+        memcmp(s->acal_store.attachment.bytes,&p,sizeof p)) return 0;
+    memcpy(&p,s->acal_store.attachment.bytes,sizeof p);
+    slot->readback=on ? p.corrected : *next;
+    slot->verified=CAL_S9_ACAL|CAL_BOUND;
+    return on || unpack(&s->acal_store.saved,&slot->readback);
 }
 
 int s9_acal_open(server *s)
@@ -94,8 +173,13 @@ int s9_acal_open(server *s)
     // A later internal ACAL overlays only its own fields, bound to this pair of references.
     if (s->acal_store.generation && (seed.external==1 || s->acal_store.saved.value[0]>seed.generation) &&
         !unpack(&s->acal_store.saved,&seed)) return 0;
-    if (!seed.dc) return p->initial_setup; // No working bank. Wait for explicit full ACAL.
+    if (!seed.dc) return p->initial_setup && !s->acal_store.attachment.length;
     if (!cal_relative_import(&seed)) return 0;
+    if (p->has_zeros && !seed.zero_generation[0] && !seed.zero_generation[1]) {
+        memcpy(seed.zero,p->zero,sizeof seed.zero);
+        seed.zero_generation[0]=seed.zero_generation[1]=1;
+    }
+    if (!restore_inl(s,&seed)) return 0;
     s->restored=seed;
     p->restored=&s->restored;
     s->dc=seed.dc; s->ohm=seed.ohm;
@@ -104,7 +188,7 @@ int s9_acal_open(server *s)
 
 int s9_acal_save(server *s,c1_slot *slot)
 {
-    if (!cal_relative_valid(&slot->candidate)) return 0;
+    if (slot->candidate.factors.inl.count || !cal_relative_valid(&slot->candidate)) return 0;
     cfg_values v=pack(&slot->candidate);
     cal_bank check=slot->candidate;
     if (!unpack(&v,&check) || !cfg_write(&s->acal_store,&v)) return 0;

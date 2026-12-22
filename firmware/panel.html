@@ -57,10 +57,22 @@ td:first-child,th:first-child{text-align:left}footer{margin:20px 0;color:#61747f
 #metPage .scroll{overflow:auto;max-height:360px}#metPage table{font:13px monospace;white-space:nowrap}#metPage td,#metPage th{padding:9px}
 #zeroSection h3{margin:16px 0 8px}#zeroSection .fields{margin-bottom:12px}
 #zeroRun,#zeroApply{background:#007967;color:white}#manualMet summary{cursor:pointer;color:#006e5e}#autoMet,#recordMet{background:#007967;color:white;width:100%}#metPage article{grid-column:auto}
+#inlBanner{background:#fff4d6;color:#633f00;padding:12px 16px;border-left:3px solid #d49727}
+#inlPage .row{justify-content:space-between}#inlPage input[type=file]{max-width:100%;width:100%;margin-top:6px}
+#inlPage input[type=checkbox]{min-height:0;width:16px;height:16px;vertical-align:middle;accent-color:currentColor}
+#inlPage label{font-weight:550}#inlPage article{margin:0}#inlPage p{overflow-wrap:anywhere}
+#inlPlot{width:100%;display:block;touch-action:pan-y}#inlPage .legend{justify-content:start;gap:12px}
+#inlPoint{display:block;font:13px monospace;line-height:1.6;min-height:2em}
+#inlSwitch{display:inline-flex;align-items:center;gap:10px}
+#inlSwitch:before{content:"";width:36px;height:20px;border-radius:12px;background:radial-gradient(circle at 10px 10px,white 7px,transparent 8px),#677987}
+#inlSwitch[aria-checked=true]:before{background:radial-gradient(circle at 26px 10px,white 7px,transparent 8px),#007967}
+#inlError{color:#943a18}#inlPage summary{cursor:pointer}
+@media(max-width:680px){#inlPage article{padding:12px}#inlPage article+article{margin-top:12px}}
 </style>
 <header><div><b>ADCMT <span>7470M</span></b><small id="sn">Connecting…</small><span id="badge">● WAITING</span></div></header>
 <main>
 <nav><button id="about">Instrument</button><button class="active" id="home">Measurements</button><button id="calTab">Calibration</button><button id="diag">Diagnostics</button><button id="lan">Network</button><button id="access">Sign in</button></nav>
+<p id="inlBanner" hidden></p>
 <section id="initialSetup" hidden>
 <div class="row"><h2>Initial Setup</h2><button id="setupNext">Continue</button></div>
 <p id="setupRefs"></p><p id="setupStep" role="status"></p>
@@ -84,7 +96,7 @@ td:first-child,th:first-child{text-align:left}footer{margin:20px 0;color:#61747f
 <input hidden autocomplete="username" value="7470M">
 <label><span id="pwCaption">Password</span><input id="pw" type="password" maxlength="128" required autocomplete="current-password"></label>
 <div id="changeBox" hidden>
-<label>New password · 12 characters minimum<input id="newPw" type="password" minlength="12" maxlength="128" autocomplete="new-password"></label>
+<label>New password · up to 128 UTF-8 bytes<input id="newPw" type="password" maxlength="128" autocomplete="new-password"></label>
 <label>Repeat password<input id="repeatPw" type="password" maxlength="128" autocomplete="new-password"></label></div>
 <div class="buttons"><button id="enter">Sign in</button><button type="button" id="leave" hidden>Sign out</button></div>
 <p id="authMsg" role="status"></p></form></section></div>
@@ -127,7 +139,35 @@ td:first-child,th:first-child{text-align:left}footer{margin:20px 0;color:#61747f
 <p id="summary"></p><div class="row"><select id="group" style="width:auto"><option value="">Full log</option><option value="DIAG ">DIAG</option><option value="ICAL ">ACAL</option><option value="fail">Errors</option></select><input id="filter" placeholder="Example: cid=10 " aria-label="Filter log"></div><pre id="log"></pre></section>
 </div>
 <div id="calPage" hidden>
-<nav aria-label="Calibration"><button id="toMet" class="active">Metrology</button><button id="toAcal">ACAL and current data</button></nav>
+<nav aria-label="Calibration"><button id="toMet" class="active">Metrology</button><button id="toAcal">ACAL and current data</button><button id="toInl">Engineering · INL</button></nav>
+<div class="grid" id="inlPage" hidden>
+<article>
+<div class="row"><h2>ADC linearity</h2><select id="inlSpan" aria-label="ADC input span"><option value="10.8">Full scale</option><option value="0.12">±120 mV</option></select></div>
+<p id="inlSource"></p>
+<div id="inlGraph" hidden>
+<div class="row legend">
+<label style="color:#2255b0"><input type="checkbox" id="inlMeasured" checked> <span id="inlLabel">Measured</span></label>
+<label style="color:#b24b0a"><input type="checkbox" id="inlCorrection" checked> Correction</label>
+<label style="color:#007361"><input type="checkbox" id="inlResidual" checked> Predicted residual</label>
+</div>
+<svg id="inlPlot" role="img" aria-label="Error in microvolts versus nominal ADC input"></svg>
+<output id="inlPoint"></output>
+<small id="inlCaption"></small>
+</div>
+<details><summary>Profile format</summary>
+<p>JSON with a positive integer <code>id</code>, <code>ticks</code> of 600000 and 2–32 <code>knots</code>. Each pair contains the raw ADC code and its signed increment in counts. Start at [0, 0] and end at [4294967295, 0].</p>
+<p>Optional <code>measured</code> pairs contain raw code and error in µV (instrument minus reference). Set <code>kind</code> to <code>measured</code> or <code>model</code>. The browser keeps this comparison local.</p></details>
+</article>
+<article>
+<h2>INL correction</h2><p id="inlStatus"></p>
+<label>Preview local profile<input id="inlFile" type="file" accept=".json,application/json"></label>
+<button id="inlClear" hidden>Close preview</button>
+<p role="alert" id="inlError"></p>
+<div class="buttons"><button type="button" id="inlSwitch" role="switch" aria-label="ADC INL correction" aria-checked="false" disabled>Enable + ACAL</button></div>
+<p id="inlNote" role="status"></p>
+<p>Both actions run ACAL DCV and OHM. The current profile stays in effect until both pass. Each profile has its own zeros. Calibrate missing zeros before relying on readings.</p>
+<p>Research mode · 200 ms conversions at 50 Hz only. The selected mode, table and coefficients survive restart. Only these controls change the mode. INL calibrations use a separate working snapshot outside the bypass log.</p>
+</article></div>
 <div class="grid" id="metPage">
 <div style="min-width:0">
 <section><div class="row"><h2>Internal references</h2><small id="metProfile"></small></div>
@@ -136,13 +176,18 @@ td:first-child,th:first-child{text-align:left}footer{margin:20px 0;color:#61747f
 <p id="zeroBanks"></p>
 <p>Disconnect all sources from both sides. Short INPUT HI/LO and SENSE HI/LO at one point on the selected side. The standard setup also connects GUARD to this point. Allow about five minutes to settle.</p>
 <div class="fields"><label>Terminals<select id="zeroSide"><option value="0">FRONT</option><option value="1">REAR</option></select></label>
+<label>Accepted pairs<select id="zeroPairs"><option>8</option><option>9</option><option selected>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option value="0">Legacy cycle</option></select></label>
 <label>Short<select id="zeroShort"><option value="">Select</option><option>4W + GUARD</option><option>4W without GUARD</option></select></label></div>
+<p>Series mode uses the normal 10 PLC cycle with auto zero. Each range starts with one extra pair, checked and excluded from the mean and sample SD.</p>
 <div class="buttons"><button id="zeroRun" disabled>Measure zeros</button><button id="zeroCancel" hidden>Abort</button></div>
 <p role="status" id="zeroNote"></p>
 <div id="zeroReview" hidden><div id="zeroResult"></div>
 <p>Corrections are in V and Ω. Review within five minutes of completion. On timeout, the previous bank remains active.</p>
 <div class="buttons"><button id="zeroApply" disabled>Apply 19 zeros</button><button id="zeroReject" disabled>Discard</button></div></div>
-<div id="zeroHistory"></div></section>
+<div id="zeroHistory"></div>
+<h3>Calibration diagnostics</h3>
+<div class="fields"><label>Log entry<select id="sdEntry"></select></label></div>
+<p id="sdNote"></p><div id="sdTable"></div></section>
 <section><div class="row"><h2>Reference drift · ppm</h2><select id="refKind" style="width:auto" aria-label="Reference"><option value="0">VREF · V</option><option value="1">RREF · Ω</option></select></div>
 <p id="driftNote"></p><canvas id="drift" aria-label="Drift relative to first calibration"></canvas>
 <div class="row"><small>● Result　│ Standard ±U　┄ Forecast</small>
@@ -193,7 +238,17 @@ td:first-child,th:first-child{text-align:left}footer{margin:20px 0;color:#61747f
 <div class="buttons"><button id="netSave" disabled>Save for trial boot</button>
 <button type="button" id="netCancel" hidden>Revert changes</button>
 <button type="button" id="netReload">Reload</button></div>
-<p id="netMsg" role="status"></p></form></section>
+<p id="netMsg" role="status"></p></form>
+<form id="ntpForm"><h3>Time synchronization · NTP</h3>
+<fieldset id="ntpFields" class="fields" disabled>
+<label>Primary time server<input id="ntpPrimary" maxlength="63" placeholder="Hostname or IPv4" spellcheck="false" autocapitalize="off" required></label>
+<label>Backup time server<input id="ntpBackup" maxlength="63" placeholder="Optional" spellcheck="false" autocapitalize="off"></label>
+<label class="wide">Apply changes<select id="ntpScope"><option value="save">Now and after restart</option><option value="ram">Until restart</option></select></label>
+<div class="buttons wide"><button id="ntpApply">Apply</button><button type="button" id="ntpOff">Disable NTP</button><button type="button" id="ntpDefault">Restore defaults</button></div>
+</fieldset>
+<small>Disabling NTP follows the selected duration. Restore defaults removes saved time settings.</small>
+<div id="ntpStatus" class="metrics" aria-live="polite"></div>
+<small id="ntpMsg" role="status"></small></form></section>
 <article><h2>Current connection</h2><div id="netLive" class="metrics"></div>
 <form id="discoveryForm"><h3>Network discovery</h3>
 <fieldset id="discoveryFields" disabled>
@@ -255,20 +310,22 @@ function draw(){
  const scale=devicePixelRatio||1;canvas.width=w*scale;canvas.height=h*scale;
  const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.font='12px monospace';ctx.fillStyle='#56707d';
  if(!values.length){ctx.fillText('No completed measurements',10,95);return}
- let lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;
+ const finite=values.filter(Number.isFinite);
+ if(!finite.length){ctx.fillText('OL · no valid samples in this window',10,95);return}
+ let lo=Math.min(...finite),hi=Math.max(...finite),span=hi-lo;
  if(!span){span=Math.max(1e-9,Math.abs(hi)*1e-6);lo-=span/2;hi+=span/2}
  for(let i=0;i<5;i++){let y=14+i*38;ctx.strokeStyle='#dbe5e8';ctx.beginPath();ctx.moveTo(98,y);ctx.lineTo(w-7,y);ctx.stroke();ctx.fillText((hi-i*span/4).toExponential(4),0,y+4)}
  const end=state?.total||values.length;
  ctx.fillText(String(end-values.length+1),98,187);
  if(values.length>1){ctx.textAlign='right';ctx.fillText(String(end),w-7,187)}
  ctx.strokeStyle='#008571';ctx.fillStyle='#008571';ctx.lineWidth=1.6;ctx.beginPath();
- values.forEach((v,i)=>{const x=98+(w-105)*(values.length===1?.5:i/(values.length-1)),y=14+152*(hi-v)/span;ctx.lineTo(x,y);if(values.length<100)ctx.fillRect(x-2,y-2,4,4)});ctx.stroke();
+ values.forEach((v,i)=>{if(v===null)return;const x=98+(w-105)*(values.length===1?.5:i/(values.length-1)),y=14+152*(hi-v)/span;if(i&&values[i-1]!==null)ctx.lineTo(x,y);else ctx.moveTo(x,y);if(values.length<100||values[i-1]===null)ctx.fillRect(x-2,y-2,4,4)});ctx.stroke();
 }
 function series(data,u){
  values=data;seriesUnit=u;draw();const n=data.length;
  const canSave=n&&!state?.busy;$('save').setAttribute('aria-disabled',String(!canSave));if(canSave)$('save').href=url+'series.csv';else $('save').removeAttribute('href');
  const a=n?state.stats:null;
- metrics($('stats'),[['Total samples',a?.n??0],['Mean',a?fmt(a.mean,u,10):'—'],['Std. dev.',a?.sd!=null?fmt(a.sd,u,4):'—'],['Peak-to-peak',a?.n>1?fmt(a.span,u,4):'—'],['Minimum',a?fmt(a.min,u,10):'—'],['Maximum',a?fmt(a.max,u,10):'—']]);
+ metrics($('stats'),[['Valid / total',(a?.n??0)+' / '+(n?state.total:0)],['Mean',a?fmt(a.mean,u,10):'—'],['Std. dev.',a?.sd!=null?fmt(a.sd,u,4):'—'],['Peak-to-peak',a?.n>1?fmt(a.span,u,4):'—'],['Minimum',a?fmt(a.min,u,10):'—'],['Maximum',a?fmt(a.max,u,10):'—']]);
 }
 function ranges(){const opts=['Auto',...names[[1,2].includes($('mode').selectedIndex)?1:0]];$('range').replaceChildren(...opts.map((t,i)=>new Option(t,i)))}
 function sync(){
@@ -281,6 +338,8 @@ function sync(){
 }
 function hint(){
  const m=$('mode').selectedIndex;
+ for(const o of $('plc').options)o.disabled=!!state?.inl&&+o.value<10;
+ $('hz').options[1].disabled=!!state?.inl;
  $('az').disabled=m===2||m===3;
  $('range').disabled=$('rear').disabled=m===3;
  if(m===3){$('az').value='1';$('range').value='3'}
@@ -297,6 +356,12 @@ function canMeasure(s){
 }
 function render(){
  const s=state;if(!s)return;
+ $('inlBanner').hidden=!(s.inl||s.inlSwitch);
+ const missingZeros=['FRONT','REAR'].filter((_,i)=>!(s.zeroMask&(1<<i)));
+ $('inlBanner').textContent=s.inlSwitch?'INL change pending · ACAL DCV + OHM · '+s.probes+' / 784':
+  'INL ON · #'+s.inl+' · Saved profile · Use 10 or 100 PLC at 50 Hz.'+
+  (missingZeros.length?' '+missingZeros.join(' and ')+' zeros not set.':'');
+ inlRights();
  const allowed=online&&canMeasure(s)&&!pending;
  const setup=online&&s.phase==='UNCALIBRATED';
  $('initialSetup').hidden=!setup;
@@ -319,21 +384,23 @@ function render(){
  $('sn').textContent='S/N '+s.serial;
  $('run').disabled=!allowed||!!(s.locked||s.busy);
  $('acalOff').disabled=$('acalAll').disabled=$('acalDC').disabled=$('acalOH').disabled=$('run').disabled||!s.dcgen;
+ if(s.inl&&(+$('plc').value<10||$('hz').value!=='50'))$('run').disabled=true;
  if(setup)$('acalAll').disabled=!!(pending||s.locked||s.busy);
- const progress=s.acal>=7?'Zeros '+(s.acal===7?'FRONT':'REAR')+' · '+s.probes+' / 400':s.acal>=5?'External calibration '+(s.acal===5?'DCV':'Ω')+' · '+s.probes+' / '+(s.acal===5?260:612):s.acal?'ACAL '+(s.acal===3?(s.probes<200?'DCV → Ω':'DCV ✓ · Ω'):s.acal===1?'DCV':'OHM')+' · '+s.probes+' / '+[0,200,452,652,512][s.acal]:'';
+ const progress=s.acal>=7?'Zeros '+(s.acal===7?'FRONT':'REAR')+' · '+s.probes+' conversions':s.acal>=5?'External calibration '+(s.acal===5?'DCV':'Ω')+' · '+s.probes+' / '+(s.acal===5?260:744):s.acal?'ACAL '+(s.acal===3?(s.probes<200?'DCV → Ω':'DCV ✓ · Ω'):s.acal===1?'DCV':'OHM')+' · '+s.probes+' / '+[0,200,584,784,644][s.acal]:'';
  $('calInfo').textContent=(s.acerr?'Calibration aborted. ':'')+(s.dcgen?'DCV #'+s.dcgen+' · Ω #'+s.ohmgen+(s.ohmgen<s.dcgen?' · Ω predates the latest ACAL DCV':''):'Bank unavailable');
  $('stop').disabled=!!s.acal||!!s.calbusy||!allowed||!s.web||!s.busy||!!s.stopping;
  $('stop').textContent=s.stopping?'Finishing…':'Stop';
  $('seriesTitle').textContent=s.window&&s.total>s.n?'Plot of last '+s.n+' · statistics for entire series':s.busy?'Current series':'Latest series';
  const notice=!online?'Connection lost. Readings unavailable.':message||(
  s.phase==='FAULT'?'Instrument fault. Open Diagnostics.':s.phase==='INITIALIZE'?'Starting up and running self-test…':
- s.locked?'An SCPI session has control.':s.overload?'Range overload':s.error?'Start failed '+s.error:'');
+ s.locked?'An SCPI session has control.':s.overload?'Series contains overloads':s.error?'Start failed '+s.error:'');
  $('notice').textContent=notice;$('notice').hidden=!notice;
  const valid=online&&canMeasure(s)&&Number.isFinite(s.value)&&modes[s.resultMode]!==undefined;
- const m=valid?s.resultMode:s.mode;
- $('kind').textContent=modes[m]+'  ·  '+(valid?'Last reading':'Waiting');
+ const ol=online&&canMeasure(s)&&s.n&&s.lastOverload;
+ const m=valid||ol?s.resultMode:s.mode;
+ $('kind').textContent=modes[m]+'  ·  '+(valid||ol?'Last reading':'Waiting');
  $('status').textContent=progress?progress:s.busy?(s.web?(s.continuous?'● Continuous · # '+s.total:s.n+' / '+s.count):'SCPI session'):s.n?'# '+s.total:'—';
- $('display').textContent=valid?(s.value>=0?'+':'')+fmt(s.value,unit(m)):'—';
+ $('display').textContent=ol?'OL':valid?(s.value>=0?'+':'')+fmt(s.value,unit(m)):'—';
  $('exact').textContent=valid?String(s.value)+' '+unit(m):'';
  $('footer').textContent=location.host+'   ·   SCPI TCP 5025   ·   '+modes[s.mode]+' / '+(s.mode===3?'P9':s.rear?'REAR':'FRONT')+' / '+(s.auto?'AUTO ':'')+names[[1,2].includes(s.mode)?1:0][s.range-1]+' / '+(s.plc?s.plc+' PLC':'1 ms')+' / '+s.hz+' Hz / AZ '+(s.az?'ON':'OFF')+(s.ocomp?' / OCOMP ON':'');
 }
@@ -344,10 +411,13 @@ function filter(){
 let calKey='',lanTime=0;
 let externalPending=0,zeroPending=0,zeroPreview=null,zeroSending=false;
 function zeroRights(){
- const block=zeroSending||!edit||!online||!journal?.free||!profile||profile.boot!==state?.boot||
+ const legacy=$('zeroPairs').querySelector('[value="0"]');
+ legacy.disabled=!!state?.inl;
+ if(legacy.disabled&&legacy.selected)$('zeroPairs').value='10';
+ const block=zeroSending||!edit||!online||!journal||(!state?.inl&&!journal.free)||!profile||profile.boot!==state?.boot||
    !(state?.phase==='READY'||(state?.phase==='UNCALIBRATED'&&state.dcgen&&state.ohmgen))||state?.locked;
  $('zeroRun').disabled=!!(block||state.busy||!$('zeroShort').value);
- $('zeroSide').disabled=$('zeroShort').disabled=!!(state?.busy||zeroSending);
+ $('zeroSide').disabled=$('zeroShort').disabled=$('zeroPairs').disabled=!!(state?.busy||zeroSending);
  $('zeroCancel').hidden=!(state?.acal>=7&&!state.review&&!state.calbusy);
  $('zeroReview').hidden=!(state?.review&&zeroPreview?.request===state.request);
  $('zeroApply').disabled=$('zeroReject').disabled=!!(block||$('zeroReview').hidden)
@@ -361,7 +431,8 @@ $('zeroRun').onclick=async()=>{
  if(!short||!confirm('Zeros '+(side?'REAR':'FRONT')+' · '+short+' · '+dayLabel(day)+'. Sources disconnected and short installed? Current up to 10 mA. The reading buffer will be cleared.'))return;
  zeroSending=true;zeroRights();
  try{
-  state=JSON.parse(await api('zero-cal',[profile.boot,profile.serial,profile.bank,journal.rows.length,day,side+2,short,0,'SHORT',0,0].join(',')));
+  const kept=+$('zeroPairs').value;
+  state=JSON.parse(await api('zero-cal',(kept?'READ,'+kept+',':'')+[profile.boot,profile.serial,profile.bank,journal.rows.length,day,side+2,short,0,'SHORT',0,0].join(',')));
   zeroPending=profile.bank;zeroPreview=null;render()
  }catch(e){$('zeroNote').textContent=e.message}
  finally{zeroSending=false;zeroRights()}
@@ -369,7 +440,7 @@ $('zeroRun').onclick=async()=>{
 async function decideZero(accept){
  const z=zeroPreview;
  if(!z||!state.review||state.request!==z.request||z.boot!==state.boot)return;
- if(accept&&!confirm('Save new zeros for '+(z.side?'REAR':'FRONT')+' to both log copies and apply them?'))return;
+ if(accept&&!confirm('Save new zeros for '+(z.side?'REAR':'FRONT')+(state.inl?' in the persistent INL profile and apply them?':' to both log copies and apply them?')))return;
  zeroSending=true;zeroRights();
  try{state=JSON.parse(await api('zero-decision',[z.boot,z.request,z.side,accept].join(',')))}
  catch(e){$('zeroNote').textContent=e.message}
@@ -380,18 +451,19 @@ async function showZero(s){
  if(s.acal>=7){
   if(!zeroPending)zeroPending=profile?.bank;
   const side=s.acal===7?'FRONT':'REAR';
-  $('zeroNote').textContent=side+' · '+s.probes+' / 400 · '+(s.review?'Review the results before saving.':s.calbusy?'Finishing':'Keep connections unchanged.');
+  $('zeroNote').textContent=side+' · '+s.probes+' conversions · '+(s.review?'Review the results before saving.':s.calbusy?'Finishing':'Keep connections unchanged.');
   if(s.review&&zeroPreview?.request!==s.request){
    const z=JSON.parse(await api('zero-cal'));
    if(z.boot!==s.boot||z.request!==s.request||z.side!==s.acal-7)return;
    zeroPreview=z;$('zeroResult').replaceChildren();
-   calTable(side+' · '+z.temperature.toFixed(2)+' °C',['Function','Range','Old, counts','New, counts','Correction'],z.rows.map(([m,i,old,v,a])=>[modes[m],names[m?1:0][i],old,v,a]),'zeroResult')
+   calTable(side+' · '+z.temperature.toFixed(2)+' °C · '+(z.kept?z.kept+' accepted pairs':'Legacy cycle'),['Function','Range','Old, counts','New, counts','SD, counts','Correction'],z.rows.map(([m,i,old,v,a,sd])=>[modes[m],names[m?1:0][i],old,v,sd?.toPrecision(5),a]),'zeroResult')
   }
  }else if(zeroPending&&!s.busy&&profile){
   const previous=zeroPending;zeroPending=0;zeroPreview=null;$('zeroShort').value='';
   await loadMet();
   const r=journal?.rows.find(r=>r[2]>=2&&r[10]===previous&&r[11]===profile.bank);
-  $('zeroNote').textContent=r&&!s.acerr?'Zeros '+(r[2]===2?'FRONT':'REAR')+' applied · bank #'+profile.bank:'Zero calibration unconfirmed. Check the bank and log.'
+  $('zeroNote').textContent=s.inl&&profile.bank===previous+1&&!s.acerr?'Zeros saved to INL · bank #'+profile.bank:
+   r&&!s.acerr?'Zeros '+(r[2]===2?'FRONT':'REAR')+' applied · bank #'+profile.bank:'Zero calibration unconfirmed. Check the bank and log.'
  }
  zeroRights()
 }
@@ -401,17 +473,155 @@ $('metDate').value=dayLabel(Math.floor((Date.now()-new Date().getTimezoneOffset(
 function metRights(){
  zeroRights();
  $('refKind').disabled=$('reloadMet').disabled=savingMet||state?.acal>=5;
- const blocked=savingMet||!edit||!online||!journal?.free||!profile||profile.serial!==journal.serial||profile.boot!==state?.boot||state?.busy||!canMeasure(state);
- $('recordMet').disabled=blocked||state?.phase!=='READY';
+ const blocked=savingMet||!edit||!online||!journal||(!state?.inl&&!journal.free)||!profile||profile.serial!==journal.serial||profile.boot!==state?.boot||state?.busy||!canMeasure(state);
+ $('recordMet').disabled=blocked||state?.phase!=='READY'||!!state?.inl;
  $('autoMet').disabled=blocked||!state?.zeros||!!state?.locked;
  $('autoMet').title=!edit?'Sign in as operator':!state?.zeros?'Both FRONT and REAR zeros required':'';
 }
 function subCal(met){
- $('metPage').hidden=!met;$('acalPage').hidden=met;
- $('toMet').classList.toggle('active',met);$('toAcal').classList.toggle('active',!met);
- if(met&&!savingMet)loadMet()
+ for(const [which,id] of [[true,'Met'],[false,'Acal'],['inl','Inl']]){
+  $(id.toLowerCase()+'Page').hidden=met!==which;
+  $('to'+id).classList.toggle('active',met===which)
+ }
+ if(met===true&&!savingMet)loadMet();
+ if(met==='inl')inlRights()
 }
 $('toMet').onclick=()=>subCal(true);$('toAcal').onclick=()=>subCal(false);
+$('toInl').onclick=()=>subCal('inl');
+// Preview files are local. Only the validated raw knots are sent to the controller.
+let inlLocal=null,inlShown=null,inlLoading=false,inlExpectation=null;
+function checkInl(t){
+ function series(p,max,raw){
+  if(!Array.isArray(p)||p.length<2||p.length>max)return false;
+  return p.every((v,i)=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)&&
+   v[0]>=0&&v[0]<=4294967295&&(!i||v[0]>p[i-1][0])&&
+   (raw?Math.abs(v[1])<=8192&&(!i||v[0]+v[1]>p[i-1][0]+p[i-1][1]):Math.abs(v[1])<=1e6))
+ }
+ if(t?.ticks!==600000||!Number.isInteger(t.id)||t.id<1||t.id>4294967295||
+    !series(t.knots,32,true)||t.knots[0][0]!==0||t.knots[0][1]!==0||
+    t.knots.at(-1)[0]!==4294967295||t.knots.at(-1)[1]!==0)
+  throw Error('Invalid 200 ms profile. Check the ID, guard knots and monotonicity.');
+ if(t.measured!==undefined&&(!['model','measured'].includes(t.kind)||!series(t.measured,4096,false)))
+  throw Error('Check the comparison source and ordered error samples.');
+ if(t.source!==undefined&&typeof t.source!=='string')throw Error('Invalid source.');
+ return t
+}
+function inlDraw(t){
+ inlShown=t;
+ const active=state?.inl&&profile?.inl?.id===t?.id&&JSON.stringify(profile.inl.knots)===JSON.stringify(t.knots);
+ $('inlSource').textContent=t?[(active?'Active':t===profile?.savedInl?'Saved':'Preview')+' · #'+t.id,t.knots.length+' knots',t.source].filter(Boolean).join(' · '):
+  'Choose a JSON profile to preview the correction before applying it.';
+ $('inlGraph').hidden=!t;
+ if(!t)return;
+ const span=+$('inlSpan').value,zoom=span<1,scale=zoom?1000:1;
+ const volts=x=>(1228800000-x)/81920000;
+ const trace=(p,f)=>p.map(([x,y])=>[volts(x),f(x,y)]).reverse();
+ function correction(x){
+  const k=t.knots,i=Math.max(1,k.findIndex(v=>v[0]>=x)),[a,b]=k[i-1],[c,d]=k[i];
+  return -(b+(d-b)*(x-a)/(c-a))/81.92
+ }
+ const samples=t.measured||[],ref=trace(samples,(_,y)=>y);
+ const residual=trace(samples,(x,y)=>y+correction(x));
+ const applied=trace(t.knots,x=>correction(x)).filter(([x])=>Math.abs(x)<span);
+ for(const sign of [-1,1])applied.push([span*sign,correction(1228800000-sign*span*81920000)]);
+ applied.sort((a,b)=>a[0]-b[0]);
+ $('inlLabel').textContent=t.kind==='model'?'Model error':'Measured';
+ $('inlMeasured').disabled=$('inlResidual').disabled=!samples.length;
+ $('inlCaption').textContent=!samples.length?'Only the active correction is available. Load comparison points to see the residual.':
+  (t.kind==='model'?'Comparison uses a model of another instrument. ':'')+'Predicted residual = input error + correction. An independent measurement is required for verification.';
+ const series=[['Measured',ref,'#2255b0'],['Correction',applied,'#b24b0a'],['Residual',residual,'#007361']]
+  .filter(([name])=>$('inl'+name).checked).map(([name,data,c])=>[name,data.filter(([x])=>Math.abs(x)<=span),c]);
+ const points=series.flatMap(([,data])=>data);
+ const limit=Math.ceil(Math.max(.1,...points.map(([,y])=>Math.abs(y)))*5.3)/5;
+ const svg=$('inlPlot'),w=Math.max(355,svg.clientWidth),h=320,left=52,right=w-30;
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);
+ const X=x=>left+(right-left)*(1+x/span)/2,Y=y=>144-112*y/limit;
+ svg.replaceChildren();
+ function add(tag,attrs,label){
+  const el=document.createElementNS(svg.namespaceURI,tag);
+  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+  if(label!==undefined)el.textContent=label;
+  svg.append(el);return el
+ }
+ const label=(x,y,s,a='middle')=>add('text',{x,y,fill:'#425967','font-size':12,'text-anchor':a},s);
+ label(left,16,'Error (µV)','start');
+ for(let i=-2;i<=2;i++){
+  const y=Y(limit*i/2),x=X(span*i/2),color=i?'#dce4e8':'#899fa9';
+  add('line',{x1:left,y1:y,x2:right,y2:y,stroke:color});
+  add('line',{x1:x,y1:32,x2:x,y2:256,stroke:color});
+  label(left-7,y+4,+(limit*i/2).toFixed(2),'end');label(x,277,+(span*scale*i/2).toFixed(1))
+ }
+ label((left+right)/2,305,'Nominal ADC input ('+(zoom?'mV':'V')+')');
+ for(const [name,data,color] of series){
+  if(!data.length)continue;
+  add('polyline',{points:data.map(([x,y])=>X(x)+','+Y(y)).join(' '),fill:'none',stroke:color,'stroke-width':2,'data-trace':name});
+  if(data.length<120)for(const [x,y] of data)add('circle',{cx:X(x),cy:Y(y),r:2.6,fill:color})
+ }
+ const cursor=add('line',{y1:30,y2:258,stroke:'#314853','stroke-dasharray':'4,4'});
+ function inspect(px){
+  if(!points.length){$('inlPoint').textContent='No visible samples.';return}
+  const [x]=points.reduce((a,b)=>Math.abs(X(a[0])-px)<Math.abs(X(b[0])-px)?a:b);
+  cursor.setAttribute('x1',X(x));cursor.setAttribute('x2',X(x));
+  const parts=[+(x*scale).toFixed(6)+(zoom?' mV':' V')];
+  for(const [name,data] of series){
+   const value=name==='Correction'?correction(1228800000-x*81920000):data.find(v=>v[0]===x)?.[1];
+   if(value!==undefined)parts.push((name==='Measured'?$('inlLabel').textContent:name)+' '+value.toFixed(3)+' µV')
+  }
+  $('inlPoint').textContent=parts.join(' · ')
+ }
+ svg.onpointermove=e=>{const r=svg.getBoundingClientRect();inspect((e.clientX-r.left)*w/r.width)};
+ inspect(X(zoom?-.05:0))
+}
+for(const id of ['inlSpan','inlMeasured','inlCorrection','inlResidual'])$(id).onchange=()=>inlDraw(inlShown);
+function inlRights(){
+ if($('inlPage').hidden)return;
+ const s=state,ready=online&&canMeasure(s)&&!pending&&!s.busy&&!s.locked&&edit&&!inlLoading&&
+  profile?.boot===s.boot&&profile.bank===s.zbank&&!s.inlSwitch;
+ const table=inlLocal||(s?.inl?(s.inl===profile?.inl?.id?profile.inl:null):profile?.savedInl);
+ if(inlShown!==table||$('inlSource').textContent==='')inlDraw(table);
+ $('inlStatus').textContent=!online?'Offline':(s?.inl?'ON · #'+s.inl:'OFF · Bypass')+' · Bank #'+s.zbank;
+ $('inlSwitch').setAttribute('aria-checked',String(!!s?.inl));
+ $('inlSwitch').textContent=s?.inl?'Disable + ACAL':'Enable + ACAL';
+ $('inlSwitch').disabled=!(ready&&(s.inl||(table&&s.hz===50&&s.phase==='READY'&&!$('inlError').textContent)));
+ $('inlFile').disabled=!!(s?.inlSwitch||pending||inlLoading);
+ $('inlClear').hidden=!inlLocal&&!$('inlError').textContent;
+ $('inlClear').disabled=$('inlFile').disabled;
+ if(inlExpectation&&online&&!s.busy&&!s.inlSwitch&&s.request===inlExpectation.request){
+  $('inlError').textContent=s.boot===inlExpectation.boot&&!s.acerr&&s.inl===inlExpectation.id?'':'Switch unconfirmed. Verify the active profile and bank.';
+  inlExpectation=null;inlDraw(table)
+ }
+ $('inlNote').textContent=!online?'Waiting for the controller.':s.inlSwitch?'ACAL running · '+s.probes+' / 784':
+  !edit?'Sign in as operator to change profiles.':s.busy||s.locked?'Wait for the instrument to be available.':
+  s.inl?'Disable the current profile before applying a different table.':s.hz!==50?'Select 50 Hz before enabling INL.':
+  s.phase!=='READY'?'Complete initial setup first.':!table?'Choose a correction table to enable INL.':
+  inlLocal?'Previewing a file leaves the instrument unchanged.':'Ready to reuse the saved correction table.'
+}
+$('inlClear').onclick=()=>{
+ inlLocal=null;$('inlFile').value='';$('inlError').textContent='';inlRights()
+};
+$('inlFile').onchange=async e=>{
+ const file=e.target.files[0];inlLoading=true;inlLocal=null;$('inlError').textContent='';inlRights();
+ try{
+  if(!file)return;
+  if(file.size>512*1024)throw Error('Maximum file size is 512 KiB.');
+  inlLocal=checkInl(JSON.parse(await file.text()))
+ }catch(err){$('inlError').textContent=err.message;e.target.value=''}
+ finally{inlLoading=false;inlRights()}
+};
+async function switchInl(enable){
+ inlRights();
+ if($('inlSwitch').disabled)return;
+ const t=enable?(inlLocal||profile.savedInl):null;
+ if(!confirm((t?'Enable INL #'+t.id:'Disable INL')+' and run full ACAL DCV + OHM? Disconnect all sources and remove shorts from FRONT and REAR. Internal current reaches 10 mA. The reading buffer will be cleared. The selected mode and bank will be saved across restarts.'))return;
+ const args=[state.boot,profile.bank,'ACAL',...(t?[t.ticks,t.id,...t.knots.flat()]:['OFF'])];
+ pending=true;$('inlError').textContent='';inlRights();
+ try{
+  state=JSON.parse(await api('inl',args.join(',')));
+  inlExpectation={boot:state.boot,request:state.request,id:t?.id||0}
+ }catch(err){$('inlError').textContent=err.message}
+ finally{pending=false;render();poll()}
+}
+$('inlSwitch').onclick=()=>switchInl(!state.inl);
 function trend(rows){
  // One mean per calendar day so repeat runs do not dominate the fit.
  const days=new Map();
@@ -484,6 +694,21 @@ function renderMet(){
  $('metTable').replaceChildren();
  calTable(name+' · '+rows.length,['#','Date','Standard','Point, '+u,'Reference, '+u,'U, ppm','k','Previous profile','Previous bank','Application','°C'],rows.reverse().map(([n,d,,s,a,v,U,k,,p,b,g,t])=>[n,dayLabel(d),s,a,v,U??'Unknown',k,p,b,g?'Bank #'+g:'History',t]),'metTable');
 }
+$('sdEntry').onchange=async()=>{
+ const seq=+$('sdEntry').value,log=journal;
+ $('sdTable').replaceChildren();$('sdNote').textContent='';
+ if(!seq)return;
+ try{
+  const row=JSON.parse(await api('journal/'+seq));
+  if(log!==journal||seq!==+$('sdEntry').value||seq!==row.seq)return;
+  const s=row.statistics;
+  if(!s){$('sdNote').textContent='No paired sample statistics were recorded.';return}
+  const zeros=row.kind>=2;
+  $('sdNote').textContent=s.kept+' pairs · '+s.skip+' skipped · '+(s.ticks3MHz/3000).toFixed(2)+' ms per phase. '+(zeros?'SD of the accepted pairs.':'SD before phase trimming. Blocks were acquired separately. This does not estimate uncertainty of the final ratio.');
+  const labels=zeros?[0,2,1].flatMap(m=>names[m?1:0].map(r=>modes[m]+' · '+r)):['A − B','C − D','E − F','G − H'];
+  calTable('Entry #'+seq+' · sample SD',['Range or block','SD, counts at 200 ms'],s.sd.map((v,i)=>[labels[i],v.toPrecision(5)]),'sdTable')
+ }catch(e){if(log===journal&&seq===+$('sdEntry').value)$('sdNote').textContent=e.message}
+};
 async function loadMet(body){
  const ticket=++metTicket;
  try{
@@ -494,6 +719,8 @@ async function loadMet(body){
   $('metInfo').textContent=result.healthy?'Two copies · records '+result.rows.length+' · free '+result.free:'Copies unavailable or inconsistent. Showing common records only. Writes disabled.';
   if(body){$('observed').value='';$('metMessage').textContent='Saved · #'+result.rows.length}
  }catch(e){journal=null;$('metInfo').textContent=e.message;if(body)$('metMessage').textContent='Check the log before retrying.'}
+ $('sdEntry').replaceChildren(new Option('Select',''),...(journal?.rows||[]).slice().reverse().map(r=>new Option('#'+r[0]+' · '+dayLabel(r[1])+' · '+['DCV','Ω','FRONT','REAR'][r[2]]+' · '+r[3],r[0])));
+ $('sdEntry').onchange();
  renderMet()
 }
 $('reloadMet').onclick=()=>loadMet();
@@ -513,7 +740,7 @@ async function submitMet(auto){
   $('metMessage').textContent='Check the date, standard ID (up to 47 bytes, no commas or quotes), calibration point, reference and U/k fields.';return
  }
  if(auto){
-  if(!confirm($('wiring').textContent+' Standard '+s+' · '+a+(k?' Ω':' V')+'. Is REAR disconnected? New coefficients will take effect after verification. The reading buffer will be cleared.'))return;
+  if(!confirm($('wiring').textContent+' Standard '+s+' · '+a+(k?' Ω':' V')+'. Is REAR disconnected? New coefficients will take effect after verification. The reading buffer will be cleared.'+(state.inl?' Saved profile.':'')))return;
   savingMet=true;metRights();
   try{
    state=JSON.parse(await api('external',[profile.boot,profile.serial,profile.bank,journal.rows.length,d,k,s,a,'AUTO',U,factor].join(',')));
@@ -541,7 +768,7 @@ function calTable(title,head,rows,target='calTables'){
  const body=t.createTBody();for(const r of rows)line(body,r,'td')
 }
 async function calibration(s){
- const id=[s.boot,s.phase,s.dcgen,s.ohmgen,s.zbank].join(':');
+ const id=[s.boot,s.phase,s.dcgen,s.ohmgen,s.zbank,s.inl].join(':');
  if(calKey===id)return;
  $('calTables').replaceChildren();$('bankInfo').textContent='Loading bank…';
  const b=JSON.parse(await api('calibration'));
@@ -555,12 +782,12 @@ async function calibration(s){
  const group=(title,ids)=>calTable(title,['Purpose','CID','Value'],ids.filter(i=>'C'+i in b.cid).map(i=>[labels[i]||'Coefficient','C'+i,b.cid['C'+i]]));
  group('External calibration · profile #'+b.external,[0,1,17,18,19,20,23,24,25,26,27,28,29,30,31,32,33]);
  group('ACAL DCV · V/count',[4,3,2,6,5,21]);
- group('ACAL OHM',[7,8,9,10,11,12,13,14,15,16,22]);
+ group(b.relativeOhm?.anchors?.method ? 'ACAL OHM · HYBRID K6' : 'ACAL OHM',[7,8,9,10,11,12,13,14,15,16,22]);
  const anchors=b.relativeOhm?.anchors;
  if(anchors) calTable('OHM reference checks · P8 − P9 · '+anchors.pairs+' pairs each',
    ['Start (counts)','End (counts)','Change (ppm)'],
    [[anchors.start,anchors.end,anchors.ppm.toFixed(5)]]);
- calTable('Source off · mean counts',['Stage','P3','P8','Baseline, V','Equivalent, A'],b.off.map(([i,x,y,v,a])=>[({54:'100 µA',55:'1 mA',56:'10 mA'})[i]||'C'+i,x,y,v,a]));
+ calTable(anchors?.method ? 'C16 / C7 · K6 open (final zero) · Other stages · Source off' : 'Source off · mean counts',['Stage','P3','P8','Baseline, V','Equivalent, A'],b.off.map(([i,x,y,v,a])=>[({54:'100 µA',55:'1 mA',56:'10 mA'})[i]||'C'+i,x,y,v,a]));
  const note=document.createElement('p');
  note.textContent='INL · '+(b.inlPoints?b.inlPoints+' points':'no data')+'   ·   TRANSFER · '+(b.transferMask?'mask '+b.transferMask:'no data')+
  (b.zero.length?'   ·   Zeros in counts. Correction is subtracted from the result in V or Ω.':'   ·   Zeros not loaded.');
@@ -626,8 +853,8 @@ async function poll(){
     const [head,summary,...data]=(await api('live-stats')).trim().split('\n');
     const [boot,req,total,n]=head.split(',').map(Number);
     if(boot!==s.boot||req!==s.request||!n||data.length!==n||pending)return;
-    s.stats=JSON.parse(summary);if(s.stats?.n!==total)return;
-    rows=data.map(Number);s.value=rows.at(-1);s.total=total;s.n=n;
+    s.stats=JSON.parse(summary);if((s.stats?.n??0)>total)return;
+    rows=data.map(x=>x==='OL'?null:Number(x));s.value=rows.at(-1);s.lastOverload=s.value===null;s.total=total;s.n=n;
    }
    key=k
   }
@@ -638,16 +865,17 @@ async function poll(){
    rights(!!JSON.parse(await api('access')).edit)
   }
   if(!$('details').hidden)await diagnostics(s,k);
-  if(s.acal>=5&&s.acal<7)$('metMessage').textContent='Keep connections unchanged · '+s.probes+' / '+(s.acal===5?260:612);
+  if(s.acal>=5&&s.acal<7)$('metMessage').textContent='Keep connections unchanged · '+s.probes+' / '+(s.acal===5?260:744);
   if(!$('calPage').hidden){
-   await calibration(s);metRights();
+   await calibration(s);metRights();inlRights();
    await showZero(s);
    if(s.acal>=5&&s.acal<7&&!externalPending)externalPending=profile?.bank;
    if(externalPending&&!s.busy&&profile){
     const previous=externalPending;externalPending=0;
     await loadMet();
     const row=journal?.rows.find(r=>r[10]===previous&&r[11]===profile.bank);
-    $('metMessage').textContent=row&&!s.acerr?'Applied · bank #'+profile.bank+' · '+row[5]+(row[2]?' Ω':' V'):'Calibration unconfirmed. Check the bank and log.'
+    $('metMessage').textContent=s.inl&&profile.bank===previous+1&&!s.acerr?'Saved to INL · bank #'+profile.bank:
+     row&&!s.acerr?'Applied · bank #'+profile.bank+' · '+row[5]+(row[2]?' Ω':' V'):'Calibration unconfirmed. Check the bank and log.'
    }
   }
   if(!$('welcome').hidden)await welcome(s);
@@ -693,7 +921,7 @@ $('flow').onchange=()=>{
  dirty=true;hint()
 };
 $('settings').onsubmit=e=>{e.preventDefault();send(false)};
-$('settings').oninput=()=>{dirty=true;hint()};$('mode').onchange=()=>{ranges();$('ocomp').value='0';hint()};
+$('settings').oninput=()=>{dirty=true;hint();render()};$('mode').onchange=()=>{ranges();$('ocomp').value='0';hint()};
 $('sync').onclick=()=>{message='';sync();render()};$('stop').onclick=()=>send(true);
 $('filter').oninput=filter;$('group').onchange=filter;
 let net;
@@ -702,6 +930,7 @@ function rights(value){
  edit=value;metRights();
  $('access').textContent=edit?'Operator':'Sign in';
  $('readOnly').hidden=edit;
+ $('ntpFields').disabled=!edit||!ntpBoot||ntpSaving;
  $('changeBox').hidden=$('leave').hidden=!edit;
  $('enter').textContent=edit?'Change password':'Sign in';
  $('pwCaption').textContent=edit?'Current password':'Password';
@@ -755,6 +984,50 @@ async function welcome(s){
  }catch(e){$('wNote').textContent=e.message}
 }
 
+let ntpBoot=0,ntpSaving=false,ntpSeq=0,ntpGeneration='';
+async function ntpRead(reset=false,body){
+ const seq=++ntpSeq;
+ try{
+  const t=JSON.parse(await api('time',body));
+  if(seq!==ntpSeq)return;
+  if(reset||ntpBoot!==t.boot){
+   if(body&&net?.boot===t.boot&&net.generation===ntpGeneration&&body.startsWith(t.boot+',')&&/^[0-9]+,(SAVE|DEFAULT),/.test(body))net.generation=t.generation;
+   ntpGeneration=t.generation;
+   if(!body)$('ntpScope').value=t.writable?'save':'ram';
+   $('ntpPrimary').value=t.primary;$('ntpBackup').value=t.secondary;
+   $('ntpMsg').textContent=!body?'':body.startsWith(t.boot+',DEFAULT,')?'Firmware defaults restored.':body.startsWith(t.boot+',SAVE,')?'Saved and applied.':'Applied until restart.';
+  }
+  ntpBoot=t.boot;
+  $('ntpDefault').disabled=!t.writable;
+  $('ntpScope').options[0].disabled=!t.writable;
+  if(!t.writable)$('ntpScope').value='ram';
+  const time=t.unix?new Date(t.unix.seconds*1000+Math.floor(t.unix.nanoseconds/1e6)).toISOString().slice(0,23).replace('T',' '):'—';
+  metrics($('ntpStatus'),[['Status',({OFF:'Off',WAIT:'Waiting for time',SYNC:'Synchronized',EXPIRED:'Expired'})[t.status]],
+    ['Settings',({DEFAULT:'Firmware defaults',SAVED:'Saved',SESSION:'Until restart'})[t.scope]],['Server',t.server||'—'],['UTC',time],['Last reply',t.rttNs?Math.floor(t.ageMs/1000)+' s ago':'—'],
+    ['Round trip',t.rttNs?(t.rttNs/1e6).toFixed(2)+' ms':'—'],
+    ['Estimated uncertainty',t.unix?(t.unix.uncertaintyNs/1e6).toFixed(2)+' ms':'—']]);
+ }catch(e){
+  if(seq!==ntpSeq)return;
+  if(!body){ntpBoot=0;$('ntpStatus').replaceChildren()}
+  $('ntpMsg').textContent=e.message.includes('400')?'Check the two server names or IPv4 addresses.':e.message.includes('503')?'Could not save time settings. Reload to check the network profile.':e.message+' Reload the profile.';
+ }finally{
+  if(body)ntpSaving=false;
+  $('ntpFields').disabled=!edit||!ntpBoot||ntpSaving;
+ }
+}
+function ntpApply(off,reset=false){
+ if(!edit||!ntpBoot||ntpSaving)return;
+ const a=$('ntpPrimary').value.trim(),b=$('ntpBackup').value.trim();
+ if(!reset&&!off&&(!a||a==='OFF'||(a+b).includes(','))){$('ntpMsg').textContent='Enter one host per field.';return}
+ ntpSaving=true;$('ntpFields').disabled=true;
+ const list=off?'OFF':a+(b?','+b:'');
+ const command=reset?'DEFAULT,'+ntpGeneration:$('ntpScope').value==='save'?'SAVE,'+ntpGeneration+','+list:list;
+ ntpRead(true,ntpBoot+','+command);
+}
+$('ntpForm').onsubmit=e=>{e.preventDefault();ntpApply(false)};
+$('ntpOff').onclick=()=>ntpApply(true);
+$('ntpDefault').onclick=()=>ntpApply(false,true);
+setInterval(()=>{if(!document.hidden&&!$('network').hidden&&!ntpSaving)ntpRead()},3000);
 function netMode(){
  const auto=$('netManual').value==='0';
  for(const id of ['netIp','netMask','netGateway']){
@@ -796,7 +1069,11 @@ async function netAction(action){
  }
  for(const id of ['netSave','netReload','netCancel'])$(id).disabled=true;
  $('netMsg').textContent='Please wait…';
- try{netRender(JSON.parse(await api('network',body)))}
+ try{
+  const result=JSON.parse(await api('network',body));
+  if(!read&&ntpBoot===result.boot&&ntpGeneration===net.generation)ntpGeneration=result.generation;
+  netRender(result)
+ }
  catch(e){
   $('netMsg').textContent=e.message.includes('400')?'Check the hostname, IP address, subnet mask, gateway and DNS servers.':e.message+' Reload the profile.';
   $('netSave').disabled=!edit||read||!net?.writable
@@ -810,6 +1087,7 @@ $('discoveryForm').onsubmit=async e=>{
  $('discoveryFields').disabled=true;
  try{
   const result=JSON.parse(await api('discovery',[net.boot,net.generation,enable,label].join(',')));
+  if(ntpBoot===result.boot&&ntpGeneration===net.generation)ntpGeneration=result.generation;
   net=result;
   $('serviceLabel').value=result.service;
   $('serviceMsg').textContent=+enable?'Saved. Registering services again.':'Discovery disabled. Access by IP address remains available.'
@@ -819,7 +1097,7 @@ $('discoveryForm').onsubmit=async e=>{
 $('netManual').onchange=netMode;
 $('netForm').onsubmit=e=>{e.preventDefault();netAction(net?.trial?'confirm':'save')};
 $('netCancel').onclick=()=>netAction('cancel');
-$('netReload').onclick=()=>netAction('read');
+$('netReload').onclick=()=>{netAction('read');if(!ntpSaving)ntpRead(true)};
 const waits=[];
 for(const gain of [1,10,100]){
  const tr=document.createElement('tr');
@@ -859,11 +1137,11 @@ function tab(id){
  }
  welTime=0;
  if(!savingMet&&id==='calTab'&&!$('metPage').hidden)loadMet();
- if(id==='lan')netAction('read');else if(id==='home')draw();else poll()
+ if(id==='lan'){netAction('read');if(!ntpSaving)ntpRead(true)}else if(id==='home')draw();else poll()
 }
 for(const button of ['home','diag','lan','about','access','calTab'])$(button).onclick=()=>tab(button);
 $('wLan').onclick=()=>tab('lan');$('unlock').onclick=()=>tab('access');
-window.onresize=()=>{draw();renderMet()};ranges();rights(edit);
+window.onresize=()=>{draw();renderMet();if(!$('inlPage').hidden)inlDraw(inlShown)};ranges();rights(edit);
 if(location.pathname.startsWith('/lxi'))tab('about');
 async function refresh(){
  if(!document.hidden)await poll();

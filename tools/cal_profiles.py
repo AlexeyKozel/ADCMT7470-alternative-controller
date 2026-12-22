@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 
-from acal_observed import DCV, DRIVE, GAIN, LADDER, P7, P8, REFERENCE, TEMPERATURE, resistance, voltage
+from acal_observed import DCV, DRIVE, GAIN, LADDER, P7, P8, REFERENCE, TEMPERATURE, resistance, u1, voltage
 
 HEADER = Path(__file__).resolve().parents[1]/"firmware/afe_cal_profiles.h"
 # Writable bit fields. The reset of bank 11 is a full write.
@@ -77,22 +77,20 @@ def catalog():
     external = []
     for enabled in (True, False):
         drive, current = DRIVE[1000]
-        for pin in (8, 16):
-            path = (drive, current if enabled else 0xc00, 0x1000, 0x1180,
-                    0x1000 | pin, 0x11a0, GAIN[1], 0xa04, 0x900)
-            external.append(phase(path, 1000 if pin == 8 else 100, dynamic=enabled and pin == 8))
+        for pin in (4, 5):
+            path = (drive, current if enabled else 0xc00) + u1(pin) + (GAIN[1], 0xa04, 0x900)
+            external.append(phase(path, 1000 if pin == 4 else 100, dynamic=enabled and pin == 4))
     p[1] = external + p[10]
 
     # Terminal selection is controlled by the enclosing FRONT/REAR job.
     for cid, gain in enumerate((100, 10, 1, 10, 1), 34):
-        mux = P7[:4] if cid < 37 else (0x1000, 0x1180, 0x1000, 0x11a4)
+        mux = u1(7 if cid < 37 else 11)
         path = mux + (GAIN[gain], 0xa01 if cid < 37 else 0xa02, 0x900)
         p[cid] = [phase(path, 0, bp=ZERO_BP[gain]), phase(P8, 100, bp=ZERO_BP[gain])]
     for i, (ua, gain) in enumerate(((10000, 100), (10000, 10), (1000, 10), (1000, 1),
                                      (100, 1), (10, 1), (1, 1))):
-        drive = DRIVE[ua] + (0x1000, 0x1180)
-        four = drive + (0x1010, 0x11a0, GAIN[gain], 0xa05, 0x900)
-        two = drive + (0x1040, 0x1190, GAIN[gain], 0xa0d, 0x900)
+        four = DRIVE[ua] + u1(5) + (GAIN[gain], 0xa05, 0x900)
+        two = DRIVE[ua] + u1(7) + (GAIN[gain], 0xa0d, 0x900)
         bp4, bp2 = ((1000, 1500), (100, 200), (30, 50))[min(i, 2)]
         p[39+i] = [phase(four, 0, bp=bp4), phase((0x1000, 0x1008), 0, bp=bp4)]
         p[46+i] = [phase(two, 0, bp=bp2), phase(P8, 100, bp=bp2)]

@@ -104,33 +104,39 @@ static void state(server *s,peer *p)
     unsigned m=s->config.measure.mode,n=live_count(s);
     panel_levels(s,&panel);
     if (n) {
-        const c1_point *q=s->active ? &s->latest:&s->points[n-1];
+        const c1_point *q=cpu0_latest(s);
+        if (q->reading.outcome==AFL2_ELIGIBLE) snprintf(value,sizeof value,"%.17g",q->reading.value);
         if (q->on.groups) snprintf(pair,sizeof pair,"[%"PRId64",%"PRId64",%u]",
                                    q->on.sum,q->off.sum,q->on.groups);
     }
     const afl2_request *r=&s->profiles[m];
-    if (n) snprintf(value,sizeof value,"%.17g",s->active?s->latest.reading.value:s->ready[n-1]);
+    const cal_bank *b=&s->active_cal;
+    int corrected=s->phase==ONLINE && afl2_inl_active(&b->factors.inl);
     const char *phase=s->phase==ONLINE?(uncalibrated(s)?"UNCALIBRATED":"READY"):s->phase==STARTING?"INITIALIZE":"FAULT";
     uint64_t progress=atomic_load(&s->progress);
     int len=snprintf(json,sizeof json,
         "{\"boot\":%u,\"serial\":\"%09u\",\"phase\":\"%s\",\"stage\":%u,\"rows\":%u,"
         "\"ocomp\":%u,\"pair\":%s,\"acal\":%u,\"probes\":%u,\"acerr\":%u,\"calbusy\":%u,\"review\":%u,\"zbank\":%"PRIu64","
-        "\"dcgen\":%"PRIu64",\"ohmgen\":%"PRIu64","
+        "\"dcgen\":%"PRIu64",\"ohmgen\":%"PRIu64",\"inl\":%u,\"inlSwitch\":%u,"
         "\"continuous\":%u,\"stopping\":%u,\"window\":%u,\"total\":%"PRIu64","
-        "\"request\":%u,\"busy\":%u,\"web\":%u,\"locked\":%u,\"error\":%d,\"overload\":%u,"
+        "\"request\":%u,\"busy\":%u,\"web\":%u,\"locked\":%u,\"error\":%d,\"overload\":%u,\"lastOverload\":%u,\"series\":%u,"
         "\"mode\":%u,\"range\":%u,\"auto\":%u,\"rear\":%u,\"hz\":%u,\"plc\":%u,\"az\":%u,"
         "\"count\":%u,\"capacity\":%u,\"resultMode\":%u,\"n\":%u,\"value\":%s,"
         "\"ticks\":\"%"PRIuFAST64"\",\"dma\":%"PRIuFAST64",\"frames\":%u,\"trigger\":%u,"
         "\"oper\":%u,\"ques\":%u,\"vref\":%.17g,\"rref\":%.17g,\"zeros\":%u,\"vrefStatus\":\"%s\",\"rrefStatus\":\"%s\",\"ownerProfile\":%u,\"zeroMask\":%u,\"stats\":%s}",
         s->boot_id,s->app->cfg.serial,phase,(unsigned)(progress>>28)&15,(unsigned)progress&4095,
         s->ocomp[m],pair,s->acal,atomic_load(&s->probes),s->cal_error,s->committing,!!s->zero_review_until,s->phase==ONLINE?s->active_cal.generation:UINT64_C(0),s->dc,s->ohm,
+        corrected?(unsigned)b->factors.inl.source_generation:0,s->switching_inl,
         s->streaming,s->stopping,s->window,s->active||s->window?s->total:(uint64_t)n,
         web_id(s),!!(s->active||s->draining),s->owner==&panel,!!(s->lock||s->shared_count||s->delivery),
-        panel.nerr?panel.errors[0]:0,s->overload,s->config.vref_input?3:m,r->index+1,r->automatic,s->config.rear,
+        panel.nerr?panel.errors[0]:0,s->overload,n && cpu0_latest(s)->reading.outcome==AFL2_OVERLOAD,
+        s->run_id,s->config.vref_input?3:m,r->index+1,r->automatic,s->config.rear,
         s->mains,s->plc[m],r->az,s->config.arm.count*s->config.trig.count,s->capacity,
         s->reading_ref?3:s->reading_mode,n,value,atomic_load(&s->monitor.tick),atomic_load(&s->monitor.consumed),
         atomic_load(&s->monitor.frame_errors),atomic_load(&s->monitor.action)&7,
-        panel.oper.cond,panel.ques.cond,s->app->cfg.vref,s->app->cfg.ohm_ref,s->app->cfg.has_zeros,
+        panel.oper.cond,panel.ques.cond,corrected?b->factors.cid[0]:s->app->cfg.vref,
+        corrected?b->factors.cid[1]:s->app->cfg.ohm_ref,
+        corrected?!!(b->zero_generation[0] && b->zero_generation[1]):s->app->cfg.has_zeros,
         reference_status(&s->app->cfg,1),reference_status(&s->app->cfg,2),
         s->app->cfg.initial_setup,s->phase==ONLINE ?
         (unsigned)(!!s->active_cal.zero_generation[0]+2*!!s->active_cal.zero_generation[1]):0,summary);
@@ -153,8 +159,9 @@ static void live(server *s,peer *p,int with_stats)
         buf[len++]='\n';
     }
     for (unsigned i=0;i<n;i++) {
-        unsigned j=s->streaming ? (unsigned)((total-n+i)%s->window):i;
-        int k=snprintf(buf+len,OUTPUT-len,"%.17g\n",s->active?s->history[j]:s->ready[j]);
+        const c1_point *q=cpu0_result(s,i);
+        int k=q->reading.outcome==AFL2_OVERLOAD ? snprintf(buf+len,OUTPUT-len,"OL\n") :
+            snprintf(buf+len,OUTPUT-len,"%.17g\n",q->reading.value);
         if (k<0 || (size_t)k>=OUTPUT-len) return plain(p,500,"size");
         len+=k;
     }
@@ -168,7 +175,9 @@ static void trace(server *s,peer *p)
     char *buf=(char *)panel.output;
     size_t len=snprintf(buf,OUTPUT,"index,%s\n",s->reading_mode?"ohm":"V");
     for (unsigned i=0;i<s->ready_count;i++) {
-        int n=snprintf(buf+len,OUTPUT-len,"%u,%.17g\n",i+1,s->ready[i]);
+        const c1_point *q=cpu0_result(s,i);
+        int n=q->reading.outcome==AFL2_OVERLOAD ? snprintf(buf+len,OUTPUT-len,"%u,+9.9E37\n",i+1) :
+            snprintf(buf+len,OUTPUT-len,"%u,%.17g\n",i+1,q->reading.value);
         if (n<0 || (size_t)n>=OUTPUT-len) return plain(p,500,"size");
         len+=n;
     }
@@ -190,6 +199,15 @@ static void diag(server *s,peer *p,const char *key)
 
 // No access to the live CPU1 candidate. The POST snapshot and subsequent
 // COMMIT acknowledgements are the only publication points.
+// Show the same OHM offset as CPU1 estimate(), including independent K6 gains.
+static int zero_scale(const cal_bank *b,const afl2_cal_row *row,afl2_affine *out)
+{
+    afl2_factors view;
+    if (row->mode!=AFL2_DCV && cal_is_k6(&b->relative))
+        return cal_ohm_view(b,&view) && afl2_materialize(&view,row,out);
+    return afl2_materialize(&b->factors,row,out);
+}
+
 static void calibration(server *s,peer *p)
 {
     const cal_bank *b=(s->phase==ONLINE || s->phase==WORKER_FAILED) ? &s->active_cal : &s->restored;
@@ -204,7 +222,8 @@ static void calibration(server *s,peer *p)
     int comma=0;
     for (unsigned i=0;i<34;i++) {
         if (!(b->factors.present&(UINT64_C(1)<<i)) && i>=2) continue;
-        double v=i==0?cfg->vref:i==1?cfg->ohm_ref:b->factors.cid[i];
+        double v=afl2_inl_active(&b->factors.inl)?b->factors.cid[i]:
+                 i==0?cfg->vref:i==1?cfg->ohm_ref:b->factors.cid[i];
         fprintf(f,"%s\"C%u\":%.17g",comma?",":"",i,v);
         comma=1;
     }
@@ -218,14 +237,25 @@ static void calibration(server *s,peer *p)
         fputs("],\"anchors\":",f);
         if (!r->sum[0]) fputs("null",f);
         else {
-            double start=r->sum[0]/(2.*CAL_REF_PAIRS),end=r->sum[1]/(2.*CAL_REF_PAIRS);
-            fprintf(f,"{\"pairs\":%u,\"apertureUs\":200000,\"start\":%.17g,\"end\":%.17g,"
+            double start=cal_begin_sum(r)/(2.*CAL_REF_PAIRS),end=r->sum[1]/(2.*CAL_REF_PAIRS);
+            fputc('{',f);
+            if (cal_is_k6(r)) fputs("\"method\":\"HYBRID K6\",",f);
+            fprintf(f,"\"pairs\":%u,\"apertureUs\":200000,\"start\":%.17g,\"end\":%.17g,"
                       "\"ppm\":%.17g,\"tickHz\":50000000,\"midTicks\":[",
                     CAL_REF_PAIRS,start,end,1e6*(end/start-1));
             for (unsigned i=0;i<12;i++) fprintf(f,"%s\"%"PRIu64"\"",i?",":"",r->tick[i]);
             fputs("]}",f);
         }
         fputc('}',f);
+    }
+    int on=afl2_inl_active(&b->factors.inl);
+    const afl2_inl *t=on?&b->factors.inl:&s->inl_other.factors.inl;
+    if (afl2_inl_active(t)) {
+        fprintf(f,",\"%s\":{\"id\":%u,\"ticks\":600000,\"knots\":[",
+                on?"inl":"savedInl",(unsigned)t->source_generation);
+        for (unsigned j=0;j<t->count;j++)
+            fprintf(f,"%s[%.17g,%.17g]",j?",":"",t->point[j].x,t->point[j].correction);
+        fputs("]}",f);
     }
     fprintf(f,",\"inlPoints\":%u,\"transferMask\":%u,\"off\":[",
             b->factors.inl.count,b->factors.transfer.present);
@@ -238,7 +268,8 @@ static void calibration(server *s,peer *p)
         for (unsigned j=0;j<2;j++)
             fprintf(f,",%.17g",v[j].sum/(double)(v[j].samples*v[j].domain));
         double volts,amps;
-        if (b->dc<=b->ohm && cal_off_read(b,ids[i],&volts,&amps))
+        double correction=afl2_inl_active(&b->factors.inl) ? s->inl_off[i] : 0;
+        if (b->dc<=b->ohm && cal_off_corrected(b,ids[i],correction,&volts,&amps))
             fprintf(f,",%.17g,%.17g",volts,amps);
         fputc(']',f);
         comma=1;
@@ -253,7 +284,7 @@ static void calibration(server *s,peer *p)
             afl2_cal_row row={m,i,z,1,0,0.2,1,0};
             afl2_affine a;
             fprintf(f,",%.17g,",z);
-            if (afl2_materialize(&b->factors,&row,&a)) fprintf(f,"%.17g",a.offset);
+            if (zero_scale(b,&row,&a)) fprintf(f,"%.17g",a.offset);
             else fputs("null",f);
         }
         fputc(']',f);
@@ -269,20 +300,25 @@ static void calibration(server *s,peer *p)
 static void zero_preview(server *s,peer *p)
 {
     if (!s->zero_review_until || s->draining || s->acal<7) return plain(p,409,"no preview");
-    const cal_bank *b=&s->app->shared->slots[1].candidate;
+    const c1_slot *slot=&s->app->shared->slots[1];
+    const cal_bank *b=&slot->candidate;
+    const cal_scatter *stats=&slot->scatter;
     unsigned side=s->acal-7;
     char data[4096];
     FILE *f=fmemopen(data,sizeof data,"w");
     if (!f) return plain(p,500,"preview");
-    fprintf(f,"{\"boot\":%u,\"request\":%u,\"side\":%u,\"temperature\":%.17g,\"rows\":[",
-            s->boot_id,s->request,side,b->temperature[side]);
+    fprintf(f,"{\"boot\":%u,\"request\":%u,\"side\":%u,\"temperature\":%.17g,\"kept\":%u,\"skip\":%u,\"rows\":[",
+            s->boot_id,s->request,side,b->temperature[side],stats->kept,stats->skip);
     for (unsigned m=0;m<3;m++) for (unsigned i=0;i<(m?7u:5u);i++) {
         const double z=b->zero[side][m][i];
         afl2_cal_row row={m,i,z,1,0,0.2,1,0};
         afl2_affine a;
         fprintf(f,"%s[%u,%u,%.17g,%.17g,",m||i?",":"",m,i,s->active_cal.zero[side][m][i],z);
-        if (afl2_materialize(&b->factors,&row,&a)) fprintf(f,"%.17g]",a.offset);
-        else fputs("null]",f);
+        if (zero_scale(b,&row,&a)) fprintf(f,"%.17g",a.offset);
+        else fputs("null",f);
+        if (stats->magic==CAL_SD_V1)
+            fprintf(f,",%.17g",stats->sd[(m==AFL2_DCV ? 0 : m==AFL2_OHM4 ? 5 : 12)+i]);
+        fputc(']',f);
     }
     fputs("]}",f);
     int ok=!fflush(f) && !ferror(f);
@@ -303,6 +339,112 @@ static int numbers(const char *text,unsigned *v,int count)
         text=end+1;
     }
     return 1;
+}
+
+static void time_status(server *s,peer *p,const char *body)
+{
+    ntp_client *clock=&s->ntp;
+    if (body) {
+        char prefix[24];
+        int n=snprintf(prefix,sizeof prefix,"%u,",s->boot_id);
+        if (strncmp(body,prefix,n)) return plain(p,409,"stale");
+        if (s->phase!=ONLINE || s->active || s->acal || s->draining || s->committing ||
+            s->recording) return plain(p,409,"busy");
+        const char *list=body+n;
+        int reset=!strncmp(list,"DEFAULT,",8);
+        if (reset || !strncmp(list,"SAVE,",5)) {
+            list+=reset?8:5;
+            n=snprintf(prefix,sizeof prefix,"%"PRIu64"%s",s->lan.store.generation,reset?"":",");
+            if (strncmp(list,prefix,n) || (reset && list[n])) return plain(p,409,"stale LAN");
+            list=reset?s->ntp_default:list+n;
+            if (!ntp_valid(clock,list)) return plain(p,400,"NTP servers");
+            int rc=lan_save_ntp(&s->lan,reset?"":list);
+            if (rc!=200) return plain(p,rc,"NTP storage");
+        }
+        if (!ntp_set(clock,list)) return plain(p,400,"NTP server name, IPv4 or OFF");
+    }
+    uint64_t now=ntp_mono();
+    utc_tag tag=ntp_tag(clock,now,0);
+    uint64_t ref=clock->current.reference;
+    const char *state=!clock->name[0][0]?"OFF":tag.ns?"SYNC":
+        ref && now>=ref && now-ref>ntp_ttl(clock)?"EXPIRED":"WAIT";
+    char ip[INET_ADDRSTRLEN]="",out[768],utc[128]="null",active[128];
+    ntp_list(clock,active);
+    const char *saved=s->lan.record.ntp;
+    const char *scope=strncmp(active,*saved?saved:s->ntp_default,sizeof active)?
+                      "SESSION":*saved?"SAVED":"DEFAULT";
+    if (clock->ip) inet_ntop(AF_INET,&clock->ip,ip,sizeof ip);
+    if (tag.ns) snprintf(utc,sizeof utc,
+        "{\"seconds\":%"PRIu64",\"nanoseconds\":%"PRIu64",\"uncertaintyNs\":%"PRIu64"}",
+        tag.ns/1000000000,tag.ns%1000000000,tag.uncertainty_ns);
+    int n=snprintf(out,sizeof out,
+        "{\"boot\":%u,\"primary\":\"%s\",\"secondary\":\"%s\",\"selected\":%u,"
+        "\"generation\":\"%"PRIu64"\",\"writable\":%d,\"scope\":\"%s\","
+        "\"server\":\"%s\",\"status\":\"%s\",\"revision\":%u,"
+        "\"ageMs\":%"PRIu64",\"rttNs\":%"PRIu64",\"unix\":%s}",
+        s->boot_id,clock->name[0],clock->name[1],clock->selected,
+        s->lan.store.generation,s->lan.enabled && !s->lan.store.failed && !s->lan.trial,
+        scope,ip,state,clock->current.revision,
+        ref && now>=ref?(now-ref)/1000000:0,clock->rtt_ns,utc);
+    if (n<0 || (size_t)n>=sizeof out) return plain(p,500,"time");
+    reply(p,200,"application/json",out,n);
+}
+
+// An absolute ordinal cannot silently acquire another point when the window moves.
+static void result_json(server *s,peer *p,const char *id)
+{
+    uint64_t key[3];
+    for (unsigned i=0;i<3;i++) {
+        char *end;
+        if (*id<'0' || *id>'9') return plain(p,400,"result key");
+        errno=0;
+        key[i]=strtoull(id,&end,10);
+        if (errno || *end!=(i<2?',':'\0')) return plain(p,400,"result key");
+        id=end+1;
+    }
+    unsigned n=live_count(s);
+    if (!n || key[0]!=s->acquired_boot || key[1]!=s->run_id ||
+        key[2]<=s->total-n || key[2]>s->total) return plain(p,409,"no such result");
+    const c1_point *q=cpu0_result(s,n-1-(unsigned)(s->total-key[2]));
+    const c1_request *c=&s->acquired;
+    const afl2_request *r=&c->measure;
+    char buf[4096],value[48]="null",utc[192]="null";
+    const utc_tag *t=cpu0_utc(s,q);
+    if (t->ns) snprintf(utc,sizeof utc,
+        "{\"seconds\":%"PRIu64",\"nanoseconds\":%"PRIu64",\"source\":\"NTP\","
+        "\"revision\":%u,\"uncertaintyNs\":%"PRIu64"}",
+        t->ns/1000000000,t->ns%1000000000,t->revision,t->uncertainty_ns);
+    if (q->reading.outcome==AFL2_ELIGIBLE) snprintf(value,sizeof value,"%.17g",q->reading.value);
+    int len=snprintf(buf,sizeof buf,
+        "{\"boot\":%u,\"series\":%u,\"ordinal\":\"%"PRIu64"\",\"status\":\"%s\",\"value\":%s,"
+        "\"mode\":%u,\"rear\":%u,\"hz\":%u,\"ticks3MHz\":%u,\"groups\":%u,\"az\":%u,\"ocomp\":%u,\"inl\":%u,"
+        "\"auto\":%u,\"range\":%u,\"attempts\":%u,\"epoch\":%u,\"serial\":%u,"
+        "\"bank\":\"%"PRIu64"\",\"dc\":\"%"PRIu64"\",\"ohm\":\"%"PRIu64"\",\"zero\":\"%"PRIu64"\","
+        "\"tickHz\":50000000,\"first\":\"%"PRIu64"\",\"trigger\":\"%"PRIu64"\",\"last\":\"%"PRIu64"\","
+        "\"previousPhase\":%u,\"previousEnd\":\"%"PRIu64"\",\"reused\":%u,\"unix\":%s,"
+        "\"previousTrigger\":\"%"PRIu64"\",\"firstAfterReset\":%u,"
+        "\"path\":{\"muxWrite\":\"%"PRIu64"\",\"gainWrite\":\"%"PRIu64"\",\"gainChange\":\"%"PRIu64"\","
+        "\"profileWrite\":\"%"PRIu64"\",\"driveChange\":\"%"PRIu64"\",\"k6Change\":\"%"PRIu64"\","
+        "\"profile\":%u,\"drive\":%u,\"relay\":%u,\"gain\":%u},"
+        "\"rawGroups\":%u,\"sum\":%"PRId64",\"on\":%"PRId64",\"off\":%"PRId64",\"phases\":[",
+        s->acquired_boot,s->run_id,key[2],q->reading.outcome==AFL2_OVERLOAD?"OL":"OK",value,
+        c->vref_input?3:r->mode,c->rear,s->acquired_hz,r->ticks_3mhz,r->groups,r->az,c->ocomp,s->acquired_inl,
+        r->automatic,q->index+1,q->attempts,q->epoch,q->serial,
+        q->bank,s->acquired_dc,s->acquired_ohm,s->acquired_zero,q->first,q->trigger,q->last,
+        q->previous_phase,q->previous_end,q->reused,utc,q->previous_trigger,q->first_after_reset,
+        q->path.mux_write,q->path.gain_write,q->path.gain_change,q->path.profile_write,
+        q->path.drive_change,q->path.k6_change,q->path.profile,q->path.drive,q->path.relay,q->path.gain,
+        q->raw.groups,q->raw.sum,q->on.sum,q->off.sum);
+    if (len<0 || (size_t)len>=sizeof buf || q->phases>AFL2_SEQ_MAX) return plain(p,500,"result");
+    for (unsigned i=0;i<q->phases;i++) {
+        int k=snprintf(buf+len,sizeof buf-len,"%s[%u,%u,%u,%u,%u]",i?",":"",
+            q->adc[i].phase,q->adc[i].code,q->adc[i].step,q->adc[i].settle,q->adc[i].conversion);
+        if (k<0 || (size_t)k>=sizeof buf-len) return plain(p,500,"phase");
+        len+=k;
+    }
+    if ((size_t)len+2>sizeof buf) return plain(p,500,"result");
+    memcpy(buf+len,"]}",2);
+    reply(p,200,"application/json",buf,len+2);
 }
 
 static void handle(server *s,peer *p)
@@ -336,7 +478,7 @@ static void handle(server *s,peer *p)
         else if (!strcasecmp(line,"X-7470-Panel")) marker=!strcmp(v,"1");
         else if (!strcasecmp(line,"Transfer-Encoding")) return plain(p,400,"encoding");
         else if (!strcasecmp(line,"Content-Length")) {
-            if (have_len++ || !numbers(v,&len,1) || len>(!strcmp(path,"/api/external") || !strcmp(path,"/api/journal")?320u:!strcmp(path,"/api/network")?176u:!strcmp(path,"/api/discovery")?320u:96u)) return plain(p,400,"length");
+            if (have_len++ || !numbers(v,&len,1) || len>(!strcmp(path,"/api/inl")?2048u:!strcmp(path,"/api/external") || !strcmp(path,"/api/journal")?320u:(!strcmp(path,"/api/network") || !strcmp(path,"/api/time"))?176u:!strcmp(path,"/api/discovery")?320u:96u)) return plain(p,400,"length");
         }
     }
     if (!host || !*host || offset+len>=sizeof p->in) return plain(p,400,"request");
@@ -377,8 +519,19 @@ static void handle(server *s,peer *p)
             az_edit(s,&panel,NULL,out);
             return plain(p,200,out);
         }
+        if (!strcmp(path,"/api/time")) return time_status(s,p,NULL);
         if (!strcmp(path,"/api/network")) return network(s,p,NULL);
         if (!strcmp(path,"/api/journal")) return journal(s,p,NULL);
+        if (!strncmp(path,"/api/journal/",13)) {
+            unsigned seq;
+            char data[1024];
+            if (!numbers(path+13,&seq,1)) return plain(p,400,"record");
+            met_context ctx=external_context(s);
+            int rc=met_statistics(&ctx,seq,data,sizeof data);
+            if (rc!=200) return plain(p,rc,"statistics");
+            return reply(p,200,"application/json",data,strlen(data));
+        }
+        if (!strncmp(path,"/api/result/",12)) return result_json(s,p,path+12);
         if (!strcmp(path,"/api/live")) return live(s,p,0);
         if (!strcmp(path,"/api/live-stats")) return live(s,p,1);
         if (!strcmp(path,"/api/calibration")) return calibration(s,p);
@@ -418,11 +571,17 @@ static void handle(server *s,peer *p)
         if (rc) return plain(p,rc==-222?400:409,"AZ");
         return plain(p,200,out);
     }
+    if (!strcmp(path,"/api/time")) return time_status(s,p,p->in+offset);
     if (!strcmp(path,"/api/network")) return network(s,p,p->in+offset);
-    if ((!strcmp(path,"/api/external") || !strcmp(path,"/api/journal") ||
+    if ((!strcmp(path,"/api/inl") || !strcmp(path,"/api/external") || !strcmp(path,"/api/journal") ||
          !strcmp(path,"/api/zero-cal") || !strcmp(path,"/api/zero-decision")) &&
         (port!=18080 || local.sin_addr.s_addr!=htonl(INADDR_LOOPBACK)))
         return plain(p,403,"operator gateway required");
+    if (!strcmp(path,"/api/inl")) {
+        int rc=panel_inl(s,&panel,p->in+offset);
+        if (rc) return plain(p,rc==-222?400:409,"INL");
+        return state(s,p);
+    }
     if (!strcmp(path,"/api/zero-decision")) {
         unsigned v[4];
         if (!numbers(p->in+offset,v,4) || v[3]>1) return plain(p,400,"parameters");
@@ -434,20 +593,35 @@ static void handle(server *s,peer *p)
     }
     int zero_cal=!strcmp(path,"/api/zero-cal");
     if (zero_cal || !strcmp(path,"/api/external")) {
+        if (!zero_cal && afl2_inl_active(&s->active_cal.factors.inl) &&
+            (!s->active_cal.zero_generation[0] || !s->active_cal.zero_generation[1]))
+            return plain(p,409,"profile zeros required");
         if (s->phase!=ONLINE || s->active || s->committing || s->acal ||
             (!s->app->cfg.has_zeros && !(zero_cal && s->app->cfg.initial_setup && s->dc && s->ohm)) ||
             s->acal_store.fd<0) return plain(p,409,"unavailable");
         met_context ctx=external_context(s);
         unsigned kind;
         double ref;
-        int rc=met_begin(&ctx,p->in+offset,&kind,&ref);
+        unsigned kept=0;
+        char *body=p->in+offset;
+        if (zero_cal && !strncmp(body,"READ,",5)) {
+            char *end=strchr(body+5,',');
+            if (!end) return plain(p,400,"pairs");
+            *end=0;
+            if (!numbers(body+5,&kept,1) || kept<CAL_ZERO_MIN || kept>CAL_ZERO_MAX)
+                return plain(p,400,"pairs");
+            body=end+1;
+        }
+        int rc=met_begin(&ctx,body,&kind,&ref);
         if (rc!=200) return plain(p,rc,"external");
         if (zero_cal!=(kind>=2)) return plain(p,400,"calibration type");
-        if (panel_acal(s,&panel,5+kind,ref)) return plain(p,409,"busy");
-        memcpy(s->external_request,p->in+offset,len+1);
+        if (kept ? panel_zero_series(s,&panel,kind-2,kept) : panel_acal(s,&panel,5+kind,ref))
+            return plain(p,409,"busy");
+        memcpy(s->external_request,body,strlen(body)+1);
         return state(s,p);
     }
     if (!strcmp(path,"/api/journal")) {
+        if (afl2_inl_active(&s->active_cal.factors.inl)) return plain(p,409,"separate INL profile");
         if (uncalibrated(s)) return plain(p,409,"complete initial setup first");
         return journal(s,p,p->in+offset);
     }

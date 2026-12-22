@@ -13,6 +13,7 @@ typedef struct {
     uint16_t host_id,service_id;
     char service[64];
     unsigned char pad[2],verifier[48];
+    char ntp[128]; // empty: inherit image, OFF: explicitly disabled, else primary[,backup]
 } lan_record;
 typedef struct {
     cfg_store store;
@@ -22,6 +23,7 @@ typedef struct {
 } lan_profile;
 
 void lan_open(lan_profile *,unsigned,int,const char *);
+int lan_save_ntp(lan_profile *,const char *);
 int lan_password(lan_profile *,const unsigned char [48]);
 int lan_update(lan_profile *,unsigned,const char *);
 int lan_discovery(lan_profile *,unsigned,const char *);

@@ -129,7 +129,7 @@ static void access_request(client *c,const char *path,char *body,const char *coo
     if (now()<retry) { code=429; goto done; }
     char *next=strchr(body,'\n');
     if (change) {
-        if (!next || strlen(next+1)<12 || strlen(next+1)>128 || strchr(next+1,'\n')) { code=400; goto done; }
+        if (!next || strlen(next+1)>128 || strchr(next+1,'\n')) { code=400; goto done; }
         *next++=0;
         if (strspn(next," \t\r")==strlen(next)) { code=400; goto done; }
     }
@@ -219,7 +219,8 @@ static void serve(client *c,char *buf)
     if (length && (!*length || strlen(length)>4 || strspn(length,"0123456789")!=strlen(length)))
         return error(c,400);
     int len=length?atoi(length):0;
-    if (len>512 || (!post && len) || body-buf+len>=8192 || used>body-buf+len) return error(c,400);
+    if (len>(!strcmp(path,"/api/inl")?2048:512) || (!post && len) ||
+        body-buf+len>=8192 || used>body-buf+len) return error(c,400);
     if (!c->tls) {
         if (post) return error(c,403);
         if (!public_xml(path)) {

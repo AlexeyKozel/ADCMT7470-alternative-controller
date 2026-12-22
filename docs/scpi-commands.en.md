@@ -149,7 +149,7 @@ Use `--json --en` for expanded forms with English descriptions.
 | `TRACe:DATA` | R | [start,count] | data | - | B | Read a slice without removing records |
 | `XTRace:INFO` | R | - | identity | - | X | Metadata snapshot |
 | `XTRace:META` | R | start,count | metadata | - | X | Tags, ranges and quality flags |
-| `XTRace:UTC` | R | start,count | UTC timestamps | - | X | Seconds and residual ticks at the end of each reading |
+| `XTRace:UTC` | R | start,count | UTC timestamps | - | X | Unix seconds and remaining 50 MHz ticks at the end of each reading, NA,NA without synchronization |
 | `XTRace:PROFile` | R | - | profile | - | X | Stored function, terminals, line frequency, 3 MHz ticks, groups and AZ state |
 | `XTRace:BASE` | R | start,count | data | - | X | Readings before NULL subtraction |
 | `XTRace:PRETrigger` | WR | 0…65534 | int | 0 | X* | Pretrigger history |
@@ -194,7 +194,9 @@ Use `--json --en` for expanded forms with English descriptions.
 | `XDIAGnostic:BOOT` | R | - | boot | - | D | Last cold start |
 | `XDIAGnostic:SESSions` | R | - | list | - | D | CPU0 SCPI sessions |
 | `XDIAGnostic:AZ:WAIT` | WR | AUTO or six fields | settling | AUTO | D | Settling times after selecting P8 and signal |
-| `XDIAGnostic:ADC:PAIR` | A | selector,count | - | - | D | Diagnostic series of ADC pairs |
+| `XDIAGnostic:INL:TABLe` | WR | OFF / ticks,id,x1,d1,...,xn,dn | JSON | OFF | D | Session-only trial curve, 600000 ticks, 2 to 32 ADDT/increment pairs |
+| `XDIAGnostic:INL:DATA` | R | ADC / K6 / ZERO / index | JSON | - | D | Replay a finished acquisition with phase correction. Leaves readings and calibration intact |
+| `XDIAGnostic:ADC:PAIR` | A | selector,count[,signal_us,p8_us] or selector,count[,pre_zero_us] | - | - | D | Diagnostic series of ADC pairs |
 | `XDIAGnostic:ADC:HOLD` | WR | input,window,frequency,repeats | series | - | D | Hold the selected input |
 | `XDIAGnostic:ADC:DATA` | R | - | codes | - | D | ADC series results |
 | `XDIAGnostic:POST` | R | - | block | - | D | Saved S9 cold-start log as ASCII in an IEEE 488.2 block |
@@ -236,6 +238,19 @@ currents. Check the wiring and test conditions before running them.
 | `VREF:NPLC` | Required | VREF integration time in line cycles, shared with DCV. |
 | `VREF:NPLC?` | None | VREF integration time in line cycles, shared with DCV. |
 | `XDIAG:ADC:SER`, `XDIAG:ADC:SERIES`, `XDIAGNOSTIC:ADC:SER`, `XDIAGNOSTIC:ADC:SERIES` | Required | Collect a diagnostic ADC series by selector and count. |
+| `XDIAG:AFE:AZ` | Required | Acquire signal and P8 pairs, 200 ms per conversion. Optional second argument sets trigger spacing in microseconds (320000 to 600000). |
+| `XDIAG:AFE:BEGIN` | Required | Start a volatile program on the 100000 or 1000000 ohm ladder. Requires XLOCK. |
+| `XDIAG:AFE:CHECK?` | None | Return the planned conversion count, or zero for an invalid program. |
+| `XDIAG:AFE:CLEAR` | None | Discard the session program. |
+| `XDIAG:AFE:CURR` | Required | Select 1 or 10 microamps while excitation is off. |
+| `XDIAG:AFE:DATA?` | Required | Read the latest trace as JSON. Page 0 contains metadata, pages 1 to 8 hold up to 50 conversions each. |
+| `XDIAG:AFE:GAIN` | Required | Set gain to 1, 10 or 100 on P8 within the route limits. |
+| `XDIAG:AFE:K6` | Required | Connect (ON) or isolate (OFF) the 1 megohm ladder. |
+| `XDIAG:AFE:MUX` | Required | Select P8 or the ladder tap P2 or P3. |
+| `XDIAG:AFE:READ` | Required | Acquire raw conversions at the current input, 200 ms each. |
+| `XDIAG:AFE:RUN` | None | Validate and execute the buffered program. Both inputs must be free. Restores automatically. |
+| `XDIAG:AFE:SOURCE` | Required | Set excitation ON or OFF. |
+| `XDIAG:AFE:WAIT` | Required | Add a minimum delay in microseconds (1 to 180000000). |
 | `XDIAG:AZ:RET`, `XDIAG:AZ:RETURN`, `XDIAGNOSTIC:AZ:RET`, `XDIAGNOSTIC:AZ:RETURN` | Required | Select START or END for the return to signal during ADDT. |
 | `XDIAG:AZ:RET?`, `XDIAG:AZ:RETURN?`, `XDIAGNOSTIC:AZ:RET?`, `XDIAGNOSTIC:AZ:RETURN?` | None | Select START or END for the return to signal during ADDT. |
 | `XDIAG:AZ:TIM?`, `XDIAGNOSTIC:AZ:TIM?` | None | Read return-to-signal timing diagnostics. |
@@ -246,7 +261,7 @@ currents. Check the wiring and test conditions before running them.
 | `XDIAG:OHM:C7HIST?`, `XDIAGNOSTIC:OHM:C7HIST?` | Required | C7 settling test with controlled excitation history. |
 | `XDIAG:OHM:C7LONG`, `XDIAGNOSTIC:OHM:C7LONG` | None | Extended C7 settling test. |
 | `XDIAG:OHM:C7LONG?`, `XDIAGNOSTIC:OHM:C7LONG?` | Required | Extended C7 settling test. |
-| `XDIAG:OHM:HYBRID`, `XDIAGNOSTIC:OHM:HYBRID` | None | Resistance transfer test with additional gain links. |
+| `XDIAG:OHM:HYBRID`, `XDIAGNOSTIC:OHM:HYBRID` | Optional | Resistance transfer test with additional gain links. |
 | `XDIAG:OHM:HYBRID?`, `XDIAGNOSTIC:OHM:HYBRID?` | Required | Resistance transfer test with additional gain links. |
 | `XDIAG:PHAS?`, `XDIAG:PHASES?`, `XDIAGNOSTIC:PHAS?`, `XDIAGNOSTIC:PHASES?` | None | Read conversion phase timing. |
 | `XDIAG:RECOVER`, `XDIAGNOSTIC:RECOVER` | Required | Request measurement subsystem recovery with POST after CPU1 failure. |
@@ -254,6 +269,6 @@ currents. Check the wiring and test conditions before running them.
 | `XDIAG:SESSION?`, `XDIAGNOSTIC:SESSION?` | None | List SCPI sessions. |
 | `XDIAG:SETT?`, `XDIAG:SETTINGS?`, `XDIAGNOSTIC:SETT?`, `XDIAGNOSTIC:SETTINGS?` | None | Read settings storage status and generation. |
 | `XDIAG:WORKER?`, `XDIAGNOSTIC:WORKER?` | None | Read worker boot and restart status. |
-| `XDIAG:ZCAL`, `XDIAGNOSTIC:ZCAL` | Required | Diagnostic zero calibration without committing a new bank. |
-| `XDIAG:ZCAL?`, `XDIAGNOSTIC:ZCAL?` | Required | Diagnostic zero calibration without committing a new bank. |
+| `XDIAG:ZCAL`, `XDIAGNOSTIC:ZCAL` | Required | RAM only. Require XLOCK, a short across INPUT and SENSE and no external sources (up to 10 mA). FRONT,4W,READ,10 skips one pair and keeps ten on every range at 10 PLC. Use 8 to 16 accepted pairs for 4W, DCV or 2W. Reports include sample SD in primary counts. Omitting the count retains the v77 policy (skip only on 4W at unity gain). REAR also supported. Query 0, then 39–45 (4W), 34–38 (DCV) or 46–52 (2W). Legacy FRONT,4W runs the full diagnostic. One delay sets P4 in µs with P5 fixed at 10000. The pair 5000,5000 sets both waits to 5 ms. |
+| `XDIAG:ZCAL?`, `XDIAGNOSTIC:ZCAL?` | Required | RAM only. Require XLOCK, a short across INPUT and SENSE and no external sources (up to 10 mA). FRONT,4W,READ,10 skips one pair and keeps ten on every range at 10 PLC. Use 8 to 16 accepted pairs for 4W, DCV or 2W. Reports include sample SD in primary counts. Omitting the count retains the v77 policy (skip only on 4W at unity gain). REAR also supported. Query 0, then 39–45 (4W), 34–38 (DCV) or 46–52 (2W). Legacy FRONT,4W runs the full diagnostic. One delay sets P4 in µs with P5 fixed at 10000. The pair 5000,5000 sets both waits to 5 ms. |
 | `XDIAG:ZERO?`, `XDIAGNOSTIC:ZERO?` | None | Read the most recent zero diagnostics. |

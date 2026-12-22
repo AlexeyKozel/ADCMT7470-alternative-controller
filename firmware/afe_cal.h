@@ -2,7 +2,7 @@
 #define ADC7470_AFE_CAL_H
 #include "afe_measure.h"
 
-// In-memory calculation inputs only. No serialized representation or activation.
+// A tagged phase profile can only be activated with its matching bank.
 enum { AFL2_INL_CAPACITY = 32 }; // provisional per-curve budget
 typedef struct {
     uint64_t source_generation;
@@ -62,6 +62,8 @@ int afl2_cal_zero(enum afl2_mode mode, const afl2_slot slots[2], double *out);
 // Result is a candidate only. Caller controls dependencies and staging order.
 int afl2_cal_step(const afl2_factors *, unsigned destination, const afl2_slot *slots,
                   unsigned count, double min_denominator, double *candidate);
+int afl2_cal_corrected(const afl2_factors *, unsigned, const afl2_slot *, const double *,
+                       unsigned, double, double *);
 int afl2_materialize(const afl2_factors *, const afl2_cal_row *, afl2_affine *);
 // Normal primary branch only. Input must already be in the transform's domain.
 int afl2_transform(const afl2_affine *, double input, double *output);

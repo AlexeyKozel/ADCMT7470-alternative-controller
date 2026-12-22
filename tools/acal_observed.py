@@ -3,13 +3,22 @@ import argparse
 import csv
 import hashlib
 from pathlib import Path
+from cmdt_model import u1_fields
 
 GAIN = {1: 0x1304, 10: 0x1302, 100: 0x1301}
 TIMING = (0x2057, 0x2132, 0x22e7, 0x2303, 0x3400, 0x36c4, 0x240f, 0x2527, 0x2700)
-P8 = (0x1000, 0x1180, 0x1080, 0x1190)
-P7 = (0x1000, 0x1180, 0x1040, 0x1190, GAIN[1])
-TAPS = {100: (1, 0x942), 1000: (1, 0x922), 10000: (1, 0x912),
-        100000: (2, 0x90a), 1000000: (4, 0x906)}
+
+
+def u1(pin):
+    """Single input, both banks cleared before selection."""
+    low, high = u1_fields(pin)
+    return 0x1000, 0x1180, 0x1000 | low, 0x1180 | high
+
+
+P8 = u1(8)
+P7 = u1(7) + (GAIN[1],)
+LADDER_PINS = {100: (1, 17), 1000: (1, 16), 10000: (1, 15),
+               100000: (2, 14), 1000000: (3, 13)}
 DRIVE = {1: (0xb09, 0xc27), 10: (0xb29, 0xc26), 100: (0xb49, 0xc25),
          1000: (0xb69, 0xc08), 2000: (0xb6d, 0xc08), 10000: (0xb89, 0xc10)}
 HASH = {"DCV": "b955c5dcd96c9680f82ea4a4b52ca280220a647bea7168fa0230d9f2360cfae6",
@@ -26,17 +35,22 @@ LADDER = ((10, 10000, 1000, 1), (14, 1000, 1000, 10),
           (11, 1000, 2000, 1), (13, 100, 2000, 10), (12, 100, 10000, 10),
           (9, 10000, 100, 10), (15, 100000, 100, 1), (8, 100000, 10, 10),
           (16, 1000000, 10, 1), (7, 1000000, 1, 10))
-REFERENCE = (0x1000, 0x1180, 0x1000, 0x1191, 0x1200, GAIN[1], 0xa00, 0x900)
-TEMPERATURE = (0x1000, 0x1180, 0x1000, 0x11c8, GAIN[10])
+REFERENCE = u1(9) + (0x1200, GAIN[1], 0xa00, 0x900)
+TEMPERATURE = u1(12) + (GAIN[10],)
+
+
+def ladder_tap(ohm):
+    pin, shunt = LADDER_PINS[ohm]
+    return pin, 0x902 | (1 << (shunt-11))  # K6 connected for conventional ON and OFF
 
 
 def resistance(ohm, ua, gain):
-    pin, relay = TAPS[ohm]
+    pin, relay = ladder_tap(ohm)
     profile, enable = DRIVE[ua]
     for state, current in (("ON", enable), ("OFF", 0xc00)):
         prefix = (profile, current)
         suffix = (0x1200, GAIN[gain], 0xa04, relay)
-        mux = (0x1000, 0x1180, 0x1000 | pin, 0x11c0)
+        mux = u1(pin)
         yield f"{ohm}ohm {ua}uA x{gain} {state}", prefix + mux + suffix, prefix + P8 + suffix
 
 
@@ -56,8 +70,7 @@ def pairs(mode):
 
 def voltage(mv, gain, span, divided):
     tap = {100: 0x1204, 1000: 0x1202, 10000: 0x1201}[mv]
-    return (0x1000, 0x1180, 0x1000, 0x11a4 if divided else 0x1192,
-            tap, GAIN[gain], 0xa10, 0x901 if span else 0x900)
+    return u1(11 if divided else 10) + (tap, GAIN[gain], 0xa10, 0x901 if span else 0x900)
 
 
 def sequence(mode):

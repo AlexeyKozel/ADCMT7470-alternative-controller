@@ -44,6 +44,8 @@ static void *run(void *arg)
             return NULL;
         }
     }
+    // The peer can change while the worker is running. CPU1 only reads RAW.
+    a->hal.mono_ns=ntp_mono;
     int result=cpu1_boot_run(b,a->worker,a->shared,a->hal,a->cfg,a->port);
     // Freeze the report before the same worker is reused for online requests.
     if (!b->enabled) {
@@ -81,6 +83,7 @@ int cpu0_restart(server *s)
     eventfd_t count;
     while (!eventfd_read(a->port->command,&count)) {}
     s->restored=s->active_cal;
+    s->switching_inl=0;
     a->cfg.restored=s->restored.dc && s->restored.ohm ? &s->restored : NULL;
     s->phase=STARTING;
     atomic_store(&s->published,STARTING);
@@ -132,11 +135,12 @@ static void *uart(void *arg)
 
 static int serve(server *s,int listener,int http)
 {
-    struct pollfd f[CLIENTS+5+WEB_PEERS+VISA_FDS]={{listener,POLLIN,0},{s->app->stop,POLLIN,0},
+    struct pollfd f[CLIENTS+6+WEB_PEERS+VISA_FDS]={{listener,POLLIN,0},{s->app->stop,POLLIN,0},
                                 {s->app->port->reply,POLLIN,0}};
     int printed=0;
     struct pollfd *web=f+CLIENTS+3;
     for (;;) {
+        web[2+WEB_PEERS+VISA_FDS]=(struct pollfd){ntp_step(&s->ntp),POLLIN,0};
         cpu0_update(s);
         if (!printed && s->phase!=STARTING && s->app->core>=0) {
             // A subsequent software restart replaces the POST report.
@@ -154,7 +158,7 @@ static int serve(server *s,int listener,int http)
         web_poll(web+1);
         visa_poll(s,web+1+WEB_PEERS);
         mdns_poll(web+1+WEB_PEERS+VISA_FDS);
-        int n=poll(f,CLIENTS+5+WEB_PEERS+VISA_FDS,50);
+        int n=poll(f,CLIENTS+6+WEB_PEERS+VISA_FDS,50);
         if (n<0 && errno==EINTR) continue;
         if (n<0) return 3;
         if (f[0].revents&(POLLERR|POLLNVAL|POLLHUP)) f[0].fd=-1;
@@ -214,6 +218,8 @@ int cpu0_serve(cpu0_app *a,const char *ip,unsigned port)
     static server state;
     server *s=&state;
     s->app=a;
+    ntp_init(&s->ntp,a->core<0);
+    ntp_list(&s->ntp,s->ntp_default);
     atomic_init(&s->published,STARTING);
     atomic_init(&s->progress,0);
     atomic_init(&s->preview,0);
@@ -239,6 +245,9 @@ int cpu0_serve(cpu0_app *a,const char *ip,unsigned port)
         publish(s,PLATFORM_FAILED);
     }
     lan_open(&s->lan,a->cfg.serial,a->core>=0,a->core<0?getenv("S9_TEST_NET"):NULL);
+    if (s->lan.enabled && s->lan.record.ntp[0] &&
+        (s->lan.record.ntp[127] || !ntp_set(&s->ntp,s->lan.record.ntp)))
+        ntp_set(&s->ntp,"OFF"); // malformed override must not enable an external peer
     if (a->core>=0) {
         // CPU1 publishes progress only after boot_begin submitted the first
         // AFE batch. Bound the wait on CPU0 so a fault cannot hide diagnostics.
@@ -266,6 +275,7 @@ int cpu0_serve(cpu0_app *a,const char *ip,unsigned port)
     visa_open(ip,a->core>=0);
     mdns_open(a->cfg.serial,a->core>=0,fd>=0 ? port:0,http>=0 ? http_port:0,&s->lan);
     int rc=serve(s,fd,http);
+    ntp_close(&s->ntp);
     mdns_close();
     visa_close(s);
     if (http>=0) close(http);

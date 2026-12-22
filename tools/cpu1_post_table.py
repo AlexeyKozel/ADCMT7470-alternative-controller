@@ -3,7 +3,7 @@ import argparse
 from hashlib import sha256
 from pathlib import Path
 
-from acal_observed import GAIN, DRIVE, TAPS
+from acal_observed import GAIN, DRIVE, ladder_tap
 from cmdt_model import u1_fields, current_pair, artifact_words
 
 HEADER = Path(__file__).resolve().parents[1]/"firmware/cpu1_post_table.h"
@@ -108,9 +108,9 @@ def generate():
     measure(68, route(7, 1, 7, 0x900, DRIVE[1]), -10000, 805)
     for i, (ohm, ua) in enumerate(((1000000,10), (100000,100), (10000,1000),
                                    (1000,10000), (100,10000)), 69):
-        pin, relay = TAPS[ohm]
+        pin, relay = ladder_tap(ohm)
         mv = ohm*ua//1000
-        measure(i, route(pin.bit_length(), 1, 4, relay, DRIVE[ua]),
+        measure(i, route(pin, 1, 4, relay, DRIVE[ua]),
                 -mv, 5 + mv*(.09 if ohm==1000000 else .08))
     measure(74, route(12), 300, 305)
     if set(cases) != set(range(11,16)) | set(range(18,75)) or len(saved)!=17:
