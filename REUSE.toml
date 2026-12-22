@@ -2,7 +2,19 @@ version = 1
 
 [[annotations]]
 path = [
-  "docs/observations.md"
+  "docs/observations.md",
+  "docs/research/closure.md",
+  "docs/research/closure.svg",
+  "docs/research/controls.csv",
+  "docs/research/ladder.csv",
+  "docs/research/settling.md",
+  "docs/research/switching.csv",
+  "docs/research/switching.svg",
+  "docs/research/windows.csv",
+  "docs/research/windows.svg",
+  "docs/research/zero.md",
+  "docs/research/zeros.csv",
+  "docs/research/zeros.svg"
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 ADCMT7470_new contributors"
@@ -197,6 +209,7 @@ path = [
   "tools/embed_panel.py",
   "tools/hold_audit.py",
   "tools/initial_setup.py",
+  "tools/replay_metrology.py",
   "tools/run_cpu1.sh",
   "tools/run_dma_sim.ps1",
   "tools/run_gp0_sim.ps1",

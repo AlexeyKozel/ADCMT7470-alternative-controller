@@ -4,6 +4,14 @@
 
 An independent controller for the ADCMT 7470 analogue assembly. A modified Antminer S9 controller (Ctrl41) serves as the development board. The custom controller PCB and complete STM32 display firmware are future work.
 
+## What did the measurements change?
+
+The original switching sequence gave us a starting point. Measuring the same short, resistor or voltage tap through different paths showed where that sequence needed work. You can [replay the experiments](docs/observations.md) on a PC with no instrument, vendor tools or firmware image.
+
+* [Current source settling](docs/research/settling.md) — a relay made the early readings settle faster. The effect depended on the current and on the preceding steps.
+* [Zero calibration](docs/research/zero.md) — redistributing ten milliseconds helped most ranges. Sharing the normal measurement cycle also exposed a first-reading effect.
+* [Range agreement and ADC nonlinearity](docs/research/closure.md) — a candidate curve reduced a discrepancy on the internal ladder. Some external checks got worse.
+
 ## Why a replacement controller?
 
 The project keeps the original ADCMT 7470 analogue hardware and extends what the instrument can do.
@@ -21,7 +29,7 @@ The Zynq programmable logic handles switching, ADC timing and result capture. CP
 | [Hardware and PL](docs/antminer-afe-pl.md) | Modified memory configuration, wiring, Vivado build, simulation and startup checks |
 | [Owner build and operation](docs/operation.md) | SDK prerequisites, repeatability, personalisation and calibration status |
 | [SCPI command reference](docs/scpi-commands.en.md) | Syntax, parameters and responses. See also [parser examples](docs/scpi.md). |
-| [Research notes](docs/observations.md) | Measurement evidence and unresolved questions |
+| [Research notes and numerical data](docs/observations.md) | Bench methods, controls, plots, limitations and a Python replay tool |
 | [Contributing](CONTRIBUTING.md) | Offline tests and reporting |
 | [Licences](LICENSE.md) and [external dependencies](THIRD_PARTY.md) | File-specific terms and excluded materials |
 

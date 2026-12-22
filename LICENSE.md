@@ -10,7 +10,7 @@ Copyright © 2026 ADCMT7470_new contributors. The following grants cover our ori
 | Linux driver, device tree includes in `linux/afe` and `hardware/antminer_s9/nand/{s9_pl.c,layout.dtsi}` | [GPL-2.0-only](LICENSES/GPL-2.0-only.txt) |
 | Linux user interface `linux/afe/afe_gp0.h` | GPL-2.0-only WITH [Linux-syscall-note](LICENSES/Linux-syscall-note.txt) |
 | U-Boot command `hardware/antminer_s9/uboot/s9boot.c` | [GPL-2.0-or-later](LICENSES/GPL-2.0-or-later.txt) |
-| Independent research notes in `docs/observations.md` | [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt) |
+| Independent reports, plots and numerical supplements in `docs/observations.md` and `docs/research/` | [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt) |
 
 The MIT grant covers the generated header including its inline functions. The Python generator remains GPL-3.0-or-later. The distribution spells legacy GPL-2.0 and GPL-2.0+ notices as GPL-2.0-only and GPL-2.0-or-later respectively. The syscall exception is preserved.
 
